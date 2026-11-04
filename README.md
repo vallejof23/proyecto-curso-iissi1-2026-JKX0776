@@ -370,8 +370,7 @@ Prueba: se rechaza registrar un pedido del cual falte algún dato.
 
 ### 5.2. Escenarios de prueba
 
-- con descripción textual y diagrama de objetos UML.
-
+![Modelado Conceptual Relleno](img/modelo_conceptual_relleno.png)
 ## 6. Matrices de trazabilidad
 
 - Matriz de trazabilidad entre los elementos del modelo conceptual y los requisitos.
