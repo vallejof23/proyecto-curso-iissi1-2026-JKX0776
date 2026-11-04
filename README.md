@@ -372,12 +372,12 @@ Prueba: se rechaza registrar un pedido del cual falte algún dato.
 
 ![Modelado Conceptual Relleno](img/modelo_conceptual_relleno.png)
 
-(img/escenario_E1.png)
-(img/escenario_E2.png)
-(img/escenario_E3.png)
-(img/escenario_E4.png)
-(img/escenario_E5.png)
-(img/escenario_E6.png)
+![](img/escenario_E1.png)
+![](img/escenario_E2.png)
+![](img/escenario_E3.png)
+![](img/escenario_E4.png)
+![](img/escenario_E5.png)
+![](img/escenario_E6.png)
 
 ## 6. Matrices de trazabilidad
 
