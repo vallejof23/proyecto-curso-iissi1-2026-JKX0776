@@ -1,7 +1,19 @@
+DROP TABLE Asignaciones;
+DROP TABLE Resultados;
+DROP TABLE partidos;
+DROP TABLE pedidos;
+DROP TABLE contabilidades;
+DROP TABLE disponibilidades;
+DROP TABLE arbitros;
+DROP TABLE administradores;
+DROP TABLE usuarios;
+
+
 CREATE OR REPLACE TABLE Usuarios (
 	id INT PRIMARY KEY AUTO_INCREMENT,
 	email VARCHAR(255) UNIQUE NOT NULL,
-	contraseña VARCHAR(255) NOT NULL
+	contraseña VARCHAR(255) NOT NULL CHECK(contraseña >= 8),
+	activo BOOLEAN NOT NULL DEFAULT TRUE
 );
 
 CREATE OR REPLACE TABLE Administradores (
@@ -45,26 +57,15 @@ CREATE OR REPLACE TABLE Contabilidades (
 		ON UPDATE RESTRICT
 );
 
-CREATE OR REPLACE TABLE Productos (
-	id INT PRIMARY KEY AUTO_INCREMENT,
-	nombre VARCHAR(255) NOT NULL
-);
-
-CREATE OR REPLACE TABLE Tallas (
-	id INT PRIMARY KEY AUTO_INCREMENT,
-	nombre VARCHAR(255) NOT NULL
-);
 
 CREATE OR REPLACE TABLE Pedidos (
 	id INT PRIMARY KEY AUTO_INCREMENT,
-	productoId INT NOT NULL,
-	tallaId INT NOT NULL,
+	producto ENUM ('Camiseta', 'Pantalones', 'Chaqueta', 'Silbato') NOT NULL,
+	talla ENUM('XS', 'S', 'M', 'L', 'XL') NOT NULL,
 	unidades INT NOT NULL CHECK(unidades >= 1),
 	comentario TEXT,
 	arbitroId INT NOT NULL,
 	administradorId INT,
-	FOREIGN KEY(productoId) REFERENCES Productos(id),
-	FOREIGN KEY(tallaId) REFERENCES Tallas(id),
 	FOREIGN KEY(arbitroId) REFERENCES Arbitros(id)
 		ON DELETE RESTRICT
 		ON UPDATE RESTRICT,
@@ -73,43 +74,30 @@ CREATE OR REPLACE TABLE Pedidos (
 		ON UPDATE SET NULL 
 );
 
-CREATE OR REPLACE TABLE Categorias (
-	id INT PRIMARY KEY AUTO_INCREMENT,
-	nombre VARCHAR(255) NOT NULL
-);
-
-CREATE OR REPLACE TABLE Competiciones (
-	id INT PRIMARY KEY AUTO_INCREMENT,
-	nombre VARCHAR(255) NOT NULL
-);
-
-CREATE OR REPLACE TABLE Generos (
-	id INT PRIMARY KEY AUTO_INCREMENT,
-	nombre VARCHAR(255) NOT NULL
-);
 
 CREATE OR REPLACE TABLE Partidos (
 	id INT PRIMARY KEY AUTO_INCREMENT,
-	categoriaId INT NOT NULL,
-	competicionId INT NOT NULL,
-	generoId INT NOT NULL,
+	categoria ENUM ('Senior', 'Junior', 'Cadete', 'Infantil', 'Mini') NOT NULL,
+	competicion ENUM ('A', 'B', 'C') NOT NULL,
+	genero ENUM('Masculino', 'Femenino', 'Mixto') NOT NULL,
 	jornada INT CHECK(jornada > 0),
 	lugar VARCHAR(255) NOT NULL,
 	fecha DATETIME NOT NULL,
 	equipoLocal VARCHAR(255) NOT NULL,
 	equipoVisitante VARCHAR(255) NOT NULL,
-	suspendidio BOOLEAN NOT NULL DEFAULT FALSE,
-	precio INT NOT NULL,
-	FOREIGN KEY(categoriaId) REFERENCES Categorias(id),
-	FOREIGN KEY(competicionId) REFERENCES Competiciones(id),
-	FOREIGN KEY(generoId) REFERENCES Generos(id)
+	suspendido BOOLEAN NOT NULL DEFAULT FALSE,
+	precio INT NOT NULL
 );
 
 CREATE OR REPLACE TABLE Incidencias (
 	id INT PRIMARY KEY AUTO_INCREMENT,
 	informe TEXT NOT NULL,
 	partidoId INT NOT NULL,
+	arbitroId INT NOT NULL,
 	FOREIGN KEY(partidoId) REFERENCES Partidos(id)
+		ON DELETE RESTRICT
+		ON UPDATE RESTRICT,
+	FOREIGN KEY(arbitroId) REFERENCES Arbitros(id)
 		ON DELETE RESTRICT
 		ON UPDATE RESTRICT
 );
@@ -124,19 +112,14 @@ CREATE OR REPLACE TABLE Resultados (
 		ON UPDATE RESTRICT
 );
 
-CREATE OR REPLACE TABLE Cargos (
-	id INT PRIMARY KEY AUTO_INCREMENT,
-	nombre VARCHAR(255) NOT NULL
-);
 
 CREATE OR REPLACE TABLE Asignaciones (
 	id INT PRIMARY KEY AUTO_INCREMENT,
-	cargoId INT NOT NULL,
+	cargo ENUM ('Principal', 'Auxiliar', 'Mesa') NOT NULL,
 	observaciones TEXT,
 	arbitroId INT NOT NULL,
 	partidoId INT NOT NULL,
 	UNIQUE (arbitroId, partidoId),
-	FOREIGN KEY(cargoId) REFERENCES Cargos(id),
 	FOREIGN KEY(arbitroId) REFERENCES Arbitros(id),
 	FOREIGN KEY(partidoId) REFERENCES Partidos(id)
 );
