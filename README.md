@@ -436,12 +436,96 @@ Prueba: se rechaza registrar un pedido del cual falte algún dato.
 
 ## 7. Modelo relacional en 3FN
 
-- Relaciones obtenidas al aplicar la transformación del modelo conceptual.
+* Relaciones obtenidas al aplicar la transformación del modelo conceptual.
 
-### 7.1.  Justificación de la estrategia de transformación de jerarquías
+```mermaid
+erDiagram
+    USUARIOS ||--o| ADMINS : "es"
+    USUARIOS ||--o| ARBITROS : "es"
+    ARBITROS ||--o{ ASIGNACIONES : "es designado en"
+    PARTIDOS ||--o{ ASIGNACIONES : "tiene"
+    ARBITROS ||--o{ DISPONIBILIDADES : "tiene"
+    ARBITROS ||--o{ PEDIDOS : "pide"
+    PARTIDOS ||--o| RESULTADOS : "termina en"
+    PARTIDOS ||--o| INCIDENCIAS : "sufre"
+    ARBITROS ||--o{ INCIDENCIAS : "registra"
+```
 
-- si se identificaron jerarquías en el MC.
+```
+Usuarios (usuarioId, email, contrasena, baja)
+PK (usuarioId)
+AK (email)
 
+Admins (adminId, rol)
+PK (adminId)
+FK (adminId)/Usuarios
+
+Arbitros (arbitroId, nombreCompleto, dni, ciudad, telefono)
+PK (arbitroId)
+FK (arbitroId)/Usuarios
+AK (dni)
+
+Partidos (partidoId, categoria, genero, competicion, jornada, lugar, fecha,
+equipoLocal, equipoVisitante, suspendido, precio)
+PK (partidoId)
+AK (lugar, fecha)
+
+Resultados (partidoId, puntosLocal, puntosVisitante)
+PK (partidoId)
+FK (partidoId)/Partidos
+
+Incidencias (incidenciaId, descripcion, fechaRegistro, partidoId, autorId)
+PK (incidenciaId)
+FK (partidoId)/Partidos
+FK (autorId)/Arbitros
+AK (partidoId)
+
+Asignaciones (arbitroId, partidoId, cargo, observaciones)
+PK (arbitroId, partidoId)
+FK (arbitroId)/Arbitros
+FK (partidoId)/Partidos
+AK (partidoId, cargo)
+
+Disponibilidades (disponibilidadId, arbitroId, fecha, horaInicio, horaFin,
+disponible, observaciones)
+PK (disponibilidadId)
+FK (arbitroId)/Arbitros
+AK (arbitroId, fecha, horaInicio)
+
+Pedidos (pedidoId, arbitroId, producto, talla, cantidad, comentario)
+PK (pedidoId)
+FK (arbitroId)/Arbitros
+```
+
+Restricciones declarativas de atributos:
+
+* **Usuarios:** `email` y `contrasena` NOT NULL; `baja` NOT NULL con valor por defecto falso (RN-14). La contraseña se guarda cifrada (RN-02).
+* **Admins:** `rol` NOT NULL.
+* **Arbitros:** `nombreCompleto`, `dni`, `ciudad` NOT NULL.
+* **Partidos:** todos los atributos NOT NULL. `categoria` IN (Senior, Junior, Cadete, Infantil, Mini); `genero` IN (Masculino, Femenino, Mixto); `competicion` IN (A, B, C); `suspendido` por defecto falso; `precio` >= 0 (RN-11); `equipoLocal` <> `equipoVisitante` (RN-05).
+* **Resultados:** `puntosLocal` y `puntosVisitante` NOT NULL y >= 0 (RN-09).
+* **Incidencias:** `descripcion` NOT NULL y no vacía (RN-10).
+* **Asignaciones:** `cargo` NOT NULL IN (Principal, Auxiliar, Mesa).
+* **Disponibilidades:** todos NOT NULL salvo `observaciones`; `horaFin` > `horaInicio` (RF-13).
+* **Pedidos:** `producto` IN (silbato, camiseta, pantalones, chaqueta); `talla` IN (XS, S, M, L, XL); `cantidad` > 0; todos NOT NULL salvo `comentario` (RN-22).
+
+Notas de la transformación:
+
+* **Contabilidad no genera relación:** su único atributo, `/salario`, es derivado y la asociación con Árbitro es 1 a 1. Almacenarlo permitiría modificarlo a mano (RN-12). Se obtendrá mediante una vista que suma el precio de los partidos con resultado y no suspendidos de cada árbitro.
+* **Asignaciones** procede de la clase asociativa de *arbitra* (muchos a muchos entre Árbitro y Partido). Su clave primaria garantiza una única pareja árbitro-partido, y la clave alternativa (partidoId, cargo) que cada cargo lo ocupe un solo árbitro por partido (RN-06).
+* **Resultados** depende de Partido con multiplicidad 1 a 0..1, por lo que su clave primaria es también clave ajena a Partidos.
+* **Enumeraciones:** se implementan con CHECK ... IN al ser conjuntos cerrados, pequeños y sin atributos propios.
+* **Atributos añadidos** respecto al diagrama UML por exigirlo los requisitos: `baja` en Usuarios (RN-14), y `fechaRegistro` y `autorId` en Incidencias (RI-05, RF-06). La AK (partidoId) en Incidencias refleja el máximo de una incidencia por partido (RN-10).
+* **Restricciones no declarativas** (solapes de partidos, designaciones y disponibilidades, quién y cuándo registra resultados e incidencias, inalterabilidad tras el resultado, disyunción Admin/Árbitro): se implementarán con triggers.
+* **3FN:** en todas las relaciones, los atributos no clave dependen únicamente de la clave primaria y no existen dependencias transitivas. Los datos personales dependen de `arbitroId`, los del partido de `partidoId`, y `cargo` y `observaciones` de la pareja completa (arbitroId, partidoId).
+
+## 7.1. Justificación de la estrategia de transformación de jerarquías
+
+* si se identificaron jerarquías en el MC.
+
+Justificación de la relación disjunta/completa de Usuario (Admin, Árbitro):
+
+Al ser una clasificación completa (todo usuario es Admin o Árbitro) y disjunta, se podía usar la estrategia de una tabla única o una tabla por clase. Con una sola tabla, los cinco atributos de las subclases (`dni`, `nombreCompleto`, `ciudad`, `telefono` y `rol`) quedarían a nulo en una de las dos clases de usuarios y habría que añadir un discriminante. Con una tabla por subclase y ninguna para Usuario, la unicidad del email (RN-01), el inicio de sesión y la baja lógica (RN-14) afectan a ambos tipos y exigirían un trigger para mantener un email único entre dos tablas. Por ello se ha optado por una tabla para la superclase Usuarios, con los atributos comunes (email, contraseña y baja), y una tabla para cada subclase, Admins y Arbitros, cuya clave primaria es también clave ajena a Usuarios. De esta manera no hay ningún valor nulo por la jerarquía y el email único y la baja se controlan de forma declarativa en un solo sitio, con la pequeña desventaja de tener que hacer un JOIN para obtener los datos completos de un árbitro o de un administrador. La disyunción (que un mismo usuario no esté en Admins y Arbitros a la vez) no es declarativa y se garantizará con un trigger.
 
 ### 8. Matriz de trazabilidad MC/SQL (opcional):
 
