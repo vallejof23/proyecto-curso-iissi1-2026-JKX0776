@@ -222,3 +222,44 @@ BEGIN
     END IF;
 END //
 DELIMITER ;
+
+
+
+
+-- 9. Comprueba que el DNI tenga 8 números y la letra de control correcta
+DELIMITER //
+CREATE FUNCTION validar_dni(p_dni VARCHAR(255))
+RETURNS BOOLEAN
+DETERMINISTIC
+BEGIN
+    DECLARE v_numero INT;
+    DECLARE v_letra CHAR(1);
+    DECLARE v_resto INT;
+    DECLARE v_letras VARCHAR(23) DEFAULT 'TRWAGMYFPDXBNJZSQVHLCKE';
+    DECLARE v_letra_correcta CHAR(1);
+
+    -- Comprobar que no es nulo y mide exactamente 9 caracteres
+    IF p_dni IS NULL OR LENGTH(p_dni) <> 9 THEN
+        RETURN FALSE;
+    END IF;
+
+    -- Comprobar que los 8 primeros caracteres son números
+    IF LEFT(p_dni, 8) NOT REGEXP '^[0-9]+$' THEN
+        RETURN FALSE;
+    END IF;
+
+    -- Separar los 8 números y pasar la letra final a mayúscula
+    SET v_numero = CAST(LEFT(p_dni, 8) AS UNSIGNED);
+    SET v_letra = UPPER(RIGHT(p_dni, 1));
+
+    -- Calcular el módulo 23 y sacar la letra que corresponde en la cadena
+    SET v_resto = v_numero MOD 23;
+    SET v_letra_correcta = SUBSTRING(v_letras, v_resto + 1, 1);
+
+    IF v_letra = v_letra_correcta THEN
+        RETURN TRUE;
+    ELSE
+        RETURN FALSE;
+    END IF;
+END //
+DELIMITER ;
