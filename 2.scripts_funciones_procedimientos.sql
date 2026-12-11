@@ -142,3 +142,68 @@ BEGIN
     COMMIT;
 END //
 DELIMITER ;
+
+
+
+
+-- PROCEDIMIENTO 4: actualizar_perfil_arbitro
+-- Permite a un árbitro actualizar solo su email, contraseña y/o teléfono (pasar NULL en los campos que no se quieran modificar)
+DELIMITER //
+CREATE PROCEDURE actualizar_perfil_arbitro(
+    IN p_arbitroId INT,
+    IN p_email VARCHAR(255),
+    IN p_contrasena VARCHAR(255),
+    IN p_telefono INT
+)
+BEGIN
+    DECLARE v_usuarioId INT;
+    DECLARE v_activo BOOLEAN;
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    IF p_email IS NULL AND p_contrasena IS NULL AND p_telefono IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Debe indicar al menos un campo para actualizar.';
+    END IF;
+
+    SELECT ar.usuarioId, u.activo
+    INTO v_usuarioId, v_activo
+    FROM Arbitros ar
+    JOIN Usuarios u ON ar.usuarioId = u.id
+    WHERE ar.id = p_arbitroId;
+
+    IF v_usuarioId IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'El árbitro indicado no existe.';
+    END IF;
+
+    IF v_activo = FALSE THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Un árbitro dado de baja no puede modificar su perfil.';
+    END IF;
+
+    START TRANSACTION;
+        IF p_email IS NOT NULL THEN
+            UPDATE Usuarios
+            SET email = p_email
+            WHERE id = v_usuarioId;
+        END IF;
+
+        IF p_contrasena IS NOT NULL THEN
+            UPDATE Usuarios
+            SET contraseña = p_contrasena
+            WHERE id = v_usuarioId;
+        END IF;
+
+        IF p_telefono IS NOT NULL THEN
+            UPDATE Arbitros
+            SET telefono = p_telefono
+            WHERE id = p_arbitroId;
+        END IF;
+    COMMIT;
+END //
+DELIMITER ;
