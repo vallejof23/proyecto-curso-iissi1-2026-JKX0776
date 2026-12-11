@@ -281,8 +281,8 @@ BEGIN
 
     -- R.N.18: Suspender un partido anula su resultado si lo tenía
     IF OLD.suspendido = FALSE AND NEW.suspendido = TRUE AND v_tiene_resultado THEN
-        DELETE FROM Resultados
-        WHERE partidoId = OLD.id;
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'No se puede suspender un partido con resultado.';
     END IF;
 END //
 DELIMITER ;
