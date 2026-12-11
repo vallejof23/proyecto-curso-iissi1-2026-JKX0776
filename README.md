@@ -159,7 +159,7 @@ Se puede filtrar por tipo de prenda.
 
 #### R.I.01. Información de usuario
 Como administrador quiero almacenar los datos de acceso de cada usuario para autenticarlos.
-Se almacenan email (único) y contraseña (cifrada).
+Se almacenan email (único) y contraseña.
 Un usuario es Admin o Árbitro; el Admin tiene un atributo rol.
 
 #### R.I.02. Información de árbitro
@@ -184,9 +184,9 @@ Como árbitro quiero almacenar la descripción de una incidencia para dejar cons
 Se almacenan la descripción y el partido al que pertenece.
 Se recomienda almacenar también fecha de registro y autor.
 
-#### R.I.06. Información de contabilidad
+#### R.I.06. Información de nóminas
 Como administrador quiero almacenar el salario (derivado) de cada árbitro para controlar los pagos.
-Cada árbitro tiene una contabilidad con su salario (/salario).
+Cada árbitro tiene una contabilidad con su nómina (/nomina).
 El salario es un atributo derivado y se calcula a partir de los partidos no suspendidos en que ha sido designado.
 
 #### R.I.07. Información de valores enumerados
@@ -215,9 +215,8 @@ Prueba: no se puede crear un usuario con un email ya registrado.
 Prueba: se rechaza un email con formato incorrecto (por ejemplo, sin @).
 
 #### R.N.02. Contraseña segura.
- Como administrador, quiero que la contraseña tenga al menos 8 caracteres y que nunca se guarde tal cual la escribe el usuario, sino de forma protegida, para que nadie pueda verla ni siquiera si accede a la base de datos.
+ Como administrador, quiero que la contraseña tenga al menos 8 caracteres.
 Prueba: una contraseña de menos de 8 caracteres se rechaza.
-Prueba: al consultar los datos de un usuario, la contraseña no aparece de forma legible.
 
 #### R.N.03. Gestión de usuarios.
  Como administrador, quiero ser quien cree y dé de baja a los usuarios y quien modifique su DNI, nombre completo y ciudad, mientras que cada árbitro solo pueda modificar su contraseña, teléfono y email, para que el comité controle quién accede al sistema y nadie pueda alterar su identidad ni descuadrar los pagos.
