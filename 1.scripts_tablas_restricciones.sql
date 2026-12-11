@@ -66,6 +66,7 @@ CREATE OR REPLACE TABLE Pedidos (
 	unidades INT NOT NULL CHECK(unidades >= 1),
 	comentario TEXT,
 	arbitroId INT NOT NULL,
+	resuelto BOOLEAN NOT NULL DEFAULT FALSE,
 	administradorId INT,
 	FOREIGN KEY(arbitroId) REFERENCES Arbitros(id)
 		ON DELETE RESTRICT
