@@ -207,3 +207,181 @@ BEGIN
     COMMIT;
 END //
 DELIMITER ;
+
+
+
+-- PROCEDIMIENTO 5: reprogramar_partido
+-- Cambia fecha y lugar de un partido sin resultado (y opcionalmente lo reactiva)
+-- validando pista libre y disponibilidad del equipo arbitral ya asignado
+DELIMITER //
+CREATE PROCEDURE reprogramar_partido(
+    IN p_partidoId INT,
+    IN p_nuevaFecha DATETIME,
+    IN p_nuevoLugar VARCHAR(255)
+)
+BEGIN
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM Partidos WHERE id = p_partidoId
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'El partido indicado no existe.';
+    END IF;
+
+    IF p_nuevaFecha IS NULL OR p_nuevoLugar IS NULL OR TRIM(p_nuevoLugar) = '' THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'La nueva fecha y el nuevo lugar son obligatorios.';
+    END IF;
+
+    -- No se puede reprogramar un partido que ya se jugó y tiene resultado
+    IF EXISTS (
+        SELECT 1 FROM Resultados WHERE partidoId = p_partidoId
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'No se puede reprogramar un partido que ya tiene resultado.';
+    END IF;
+
+    -- R.N.05: Comprobar pista libre en el nuevo horario (margen de 2 horas)
+    IF EXISTS (
+        SELECT 1 FROM Partidos
+        WHERE id <> p_partidoId
+          AND lugar = p_nuevoLugar
+          AND suspendido = FALSE
+          AND ABS(TIMESTAMPDIFF(MINUTE, fecha, p_nuevaFecha)) < 120
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Ya existe otro partido en ese lugar con menos de dos horas de diferencia.';
+    END IF;
+
+    -- R.N.07: Comprobar que ningún árbitro asignado tenga solapamiento con otro partido (150 min)
+    IF EXISTS (
+        SELECT 1
+        FROM Asignaciones a1
+        JOIN Asignaciones a2 ON a1.arbitroId = a2.arbitroId
+        JOIN Partidos p2 ON a2.partidoId = p2.id
+        WHERE a1.partidoId = p_partidoId
+          AND p2.id <> p_partidoId
+          AND p2.suspendido = FALSE
+          AND ABS(TIMESTAMPDIFF(MINUTE, p2.fecha, p_nuevaFecha)) < 150
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Alguno de los árbitros designados tiene otro partido que se solapa en la nueva fecha.';
+    END IF;
+
+    -- R.N.07: Comprobar que ningún árbitro asignado haya marcado indisponibilidad en la nueva franja
+    IF EXISTS (
+        SELECT 1
+        FROM Asignaciones a
+        JOIN Disponibilidades d ON a.arbitroId = d.arbitroId
+        WHERE a.partidoId = p_partidoId
+          AND d.inicio < DATE_ADD(p_nuevaFecha, INTERVAL 2 HOUR)
+          AND d.fin > p_nuevaFecha
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Alguno de los árbitros designados no está disponible en la nueva franja horaria.';
+    END IF;
+
+    START TRANSACTION;
+        UPDATE Partidos
+        SET fecha = p_nuevaFecha,
+            lugar = p_nuevoLugar,
+            suspendido = FALSE
+        WHERE id = p_partidoId;
+    COMMIT;
+END //
+DELIMITER ;
+
+
+
+
+-- PROCEDIMIENTO 6: asignar_equipo_arbitral
+-- Designa al equipo arbitral (Principal, Auxiliar y entre 1 y 3 Mesas)
+DELIMITER //
+CREATE PROCEDURE asignar_equipo_arbitral(
+    IN p_partidoId INT,
+    IN p_principalId INT,
+    IN p_auxiliarId INT,
+    IN p_mesa1Id INT,
+    IN p_mesa2Id INT,
+    IN p_mesa3Id INT,
+    IN p_observaciones TEXT
+)
+BEGIN
+    DECLARE v_suspendido BOOLEAN;
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    -- Comprobar que el partido existe
+    IF NOT EXISTS (
+        SELECT 1 FROM Partidos WHERE id = p_partidoId
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'El partido indicado no existe.';
+    END IF;
+
+    -- Comprobar que el partido no está suspendido
+    SELECT suspendido INTO v_suspendido
+    FROM Partidos
+    WHERE id = p_partidoId;
+
+    IF v_suspendido = TRUE THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'No se puede asignar un equipo arbitral a un partido suspendido.';
+    END IF;
+
+    -- Principal, Auxiliar y al menos un oficial de Mesa son obligatorios
+    IF p_principalId IS NULL OR p_auxiliarId IS NULL OR p_mesa1Id IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Es obligatorio indicar un árbitro Principal, un Auxiliar y al menos un oficial de Mesa.';
+    END IF;
+
+    -- Ningún árbitro puede repetirse en el mismo partido
+    IF p_principalId = p_auxiliarId
+       OR p_principalId = p_mesa1Id
+       OR p_auxiliarId = p_mesa1Id
+       OR (p_mesa2Id IS NOT NULL AND p_mesa2Id IN (p_principalId, p_auxiliarId, p_mesa1Id))
+       OR (p_mesa3Id IS NOT NULL AND (
+            p_mesa3Id IN (p_principalId, p_auxiliarId, p_mesa1Id)
+            OR (p_mesa2Id IS NOT NULL AND p_mesa3Id = p_mesa2Id)
+          ))
+    THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Un mismo árbitro no puede ocupar dos cargos en el mismo partido.';
+    END IF;
+
+    -- si alguno falla el trigger validar_asignacion, se deshace todo
+    START TRANSACTION;
+        INSERT INTO Asignaciones (cargo, observaciones, arbitroId, partidoId)
+        VALUES ('Principal', p_observaciones, p_principalId, p_partidoId);
+
+        INSERT INTO Asignaciones (cargo, observaciones, arbitroId, partidoId)
+        VALUES ('Auxiliar', p_observaciones, p_auxiliarId, p_partidoId);
+
+        INSERT INTO Asignaciones (cargo, observaciones, arbitroId, partidoId)
+        VALUES ('Mesa', p_observaciones, p_mesa1Id, p_partidoId);
+
+        IF p_mesa2Id IS NOT NULL THEN
+            INSERT INTO Asignaciones (cargo, observaciones, arbitroId, partidoId)
+            VALUES ('Mesa', p_observaciones, p_mesa2Id, p_partidoId);
+        END IF;
+
+        IF p_mesa3Id IS NOT NULL THEN
+            INSERT INTO Asignaciones (cargo, observaciones, arbitroId, partidoId)
+            VALUES ('Mesa', p_observaciones, p_mesa3Id, p_partidoId);
+        END IF;
+    COMMIT;
+END //
+DELIMITER ;
+
+
+
+
