@@ -1,5 +1,5 @@
 -- 1. Calcular el salario acumulado de un arbitro (RN.12 / RF.11)
-DROP FUNCTION IF EXISTS calcular_salario_arbitro;
+DROP FUNCTION IF EXISTS calcular_salario_historico_arbitro;
 DELIMITER //
 CREATE FUNCTION calcular_salario_arbitro(p_arbitro_id INT)
 RETURNS DECIMAL(10,2)
