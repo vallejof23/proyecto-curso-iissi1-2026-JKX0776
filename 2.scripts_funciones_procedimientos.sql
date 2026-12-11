@@ -95,7 +95,7 @@ BEGIN
     WHERE partidoId = p_partido_id AND cargo = 'Mesa';
 
     -- Hace falta al menos un Principal, un Auxiliar y un oficial de Mesa
-    IF v_principal >= 1 AND v_auxiliar >= 1 AND v_mesa >= 1 THEN
+    IF v_principal = 1 AND v_auxiliar = 1 AND v_mesa >= 1 THEN
         RETURN TRUE;
     ELSE
         RETURN FALSE;
