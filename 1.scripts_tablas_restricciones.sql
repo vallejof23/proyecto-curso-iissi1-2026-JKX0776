@@ -1,8 +1,9 @@
 DROP TABLE Asignaciones;
 DROP TABLE Resultados;
+DROP TABLE incidencias;
 DROP TABLE partidos;
 DROP TABLE pedidos;
-DROP TABLE contabilidades;
+DROP TABLE nominas;
 DROP TABLE disponibilidades;
 DROP TABLE arbitros;
 DROP TABLE administradores;
@@ -48,9 +49,9 @@ CREATE OR REPLACE TABLE Disponibilidades (
 		ON UPDATE RESTRICT
 );
 
-CREATE OR REPLACE TABLE Contabilidades (
+CREATE OR REPLACE TABLE Nominas (
 	id INT PRIMARY KEY AUTO_INCREMENT,
-	arbitroId INT UNIQUE NOT NULL,
+	arbitroId INT NOT NULL,
 	saldo DECIMAL(10,2) NOT NULL CHECK (saldo >= 0),
 	FOREIGN KEY(arbitroId) REFERENCES Arbitros(id)
 		ON DELETE RESTRICT
