@@ -383,10 +383,54 @@ Prueba: se rechaza registrar un pedido del cual falte algún dato.
 
 - Matriz de trazabilidad entre los elementos del modelo conceptual y los requisitos.
 
-<img width="812" height="1244" alt="image" src="https://github.com/user-attachments/assets/fd238f75-7028-41e4-b18f-eed6fb0538f4" />
-<img width="818" height="262" alt="image" src="https://github.com/user-attachments/assets/3f46225a-e5c2-4047-ae4a-f864b6ea5c51" />
-
-
+|       | Usuario | Admin | Árbitro | Disponibilidad | Contabilidad | Partido | Asignación | Incidencia | Resultado | Pedido | Categoría | Competición | Género | Cargo | Producto | Talla |
+|:------|:--------|:------|:--------|:---------------|:-------------|:--------|:-----------|:-----------|:----------|:-------|:----------|:------------|:-------|:------|:---------|:------|
+| RI-01 | X       | X     |         |                |              |         |            |            |           |        |           |             |        |       |          |       |
+| RI-02 | X       |       | X       |                |              |         |            |            |           |        |           |             |        |       |          |       |
+| RI-03 |         |       |         |                |              | X       |            |            |           |        | X         | X           | X      |       |          |       |
+| RI-04 |         |       | X       |                |              | X       | X          |            |           |        |           |             |        | X     |          |       |
+| RI-05 |         |       |         |                |              | X       |            | X          |           |        |           |             |        |       |          |       |
+| RI-06 |         |       | X       |                | X            |         |            |            |           |        |           |             |        |       |          |       |
+| RI-07 |         |       |         |                |              |         |            |            |           |        | X         | X           | X      | X     |          |       |
+| RI-08 |         |       |         |                |              | X       |            |            | X         |        |           |             |        |       |          |       |
+| RI-09 |         |       | X       | X              |              |         |            |            |           |        |           |             |        |       |          |       |
+| RF-01 |         |       |         |                |              | X       | X          |            |           |        | X         | X           | X      |       |          |       |
+| RF-02 |         |       |         |                |              | X       | X          |            |           |        |           |             |        | X     |          |       |
+| RF-03 | X       |       | X       | X              |              | X       | X          |            |           |        |           |             |        |       |          |       |
+| RF-04 |         |       | X       |                |              | X       | X          |            | X         |        |           |             |        | X     |          |       |
+| RF-05 |         |       | X       |                |              | X       | X          |            | X         |        |           |             |        | X     |          |       |
+| RF-06 |         |       | X       |                |              | X       |            | X          |           |        | X         |             |        |       |          |       |
+| RF-07 |         |       | X       |                |              | X       | X          |            |           |        |           |             |        |       |          |       |
+| RF-08 |         |       | X       | X              |              | X       | X          |            |           |        |           |             |        |       |          |       |
+| RF-09 | X       |       | X       |                |              |         | X          |            |           |        |           |             |        | X     |          |       |
+| RF-10 |         |       | X       |                |              | X       | X          |            | X         |        | X         |             |        |       |          |       |
+| RF-11 |         |       | X       |                | X            | X       | X          |            | X         |        |           |             |        |       |          |       |
+| RF-12 |         |       | X       |                | X            | X       | X          |            | X         |        |           |             |        |       |          |       |
+| RF-13 |         |       | X       | X              |              |         |            |            |           |        |           |             |        |       |          |       |
+| RF-14 |         |       | X       | X              |              | X       | X          |            |           |        |           |             |        |       |          |       |
+| RF-15 |         |       | X       |                |              |         |            |            |           | X      |           |             |        |       | X        |       |
+| RN-01 | X       |       |         |                |              |         |            |            |           |        |           |             |        |       |          |       |
+| RN-02 | X       |       |         |                |              |         |            |            |           |        |           |             |        |       |          |       |
+| RN-03 | X       | X     | X       |                |              |         |            |            |           |        |           |             |        |       |          |       |
+| RN-04 |         |       | X       |                |              |         |            |            |           |        |           |             |        |       |          |       |
+| RN-05 |         |       |         |                |              | X       |            |            |           |        | X         | X           | X      |       |          |       |
+| RN-06 |         |       | X       |                |              | X       | X          |            |           |        |           |             |        | X     |          |       |
+| RN-07 |         |       | X       | X              |              | X       | X          |            |           |        |           |             |        |       |          |       |
+| RN-08 |         | X     |         |                |              |         | X          |            |           |        |           |             |        |       |          |       |
+| RN-09 |         |       | X       |                |              | X       | X          |            | X         |        |           |             |        | X     |          |       |
+| RN-10 |         |       | X       |                |              | X       | X          | X          |           |        |           |             |        |       |          |       |
+| RN-11 |         |       |         |                |              | X       | X          |            |           |        |           |             |        |       |          |       |
+| RN-12 |         |       | X       |                | X            | X       | X          |            | X         |        |           |             |        |       |          |       |
+| RN-13 |         | X     | X       | X              | X            | X       |            |            |           |        |           |             |        |       |          |       |
+| RN-14 | X       |       | X       |                |              | X       | X          |            |           |        |           |             |        |       |          |       |
+| RN-15 |         | X     |         |                | X            | X       | X          |            | X         |        |           |             |        |       |          |       |
+| RN-16 |         |       |         |                |              | X       |            |            | X         |        |           |             |        |       |          |       |
+| RN-17 |         |       |         |                |              | X       | X          |            | X         |        |           |             |        | X     |          |       |
+| RN-18 |         | X     |         |                |              | X       |            |            | X         |        |           |             |        |       |          |       |
+| RN-19 |         |       | X       | X              |              |         |            |            |           |        |           |             |        |       |          |       |
+| RN-20 | X       |       | X       |                |              |         | X          |            |           |        |           |             |        |       |          |       |
+| RN-21 |         |       |         |                |              | X       |            | X          |           |        |           |             |        |       |          |       |
+| RN-22 |         |       |         |                |              |         |            |            |           | X      |           |             |        |       | X        | X     |
 
 -- fin entregable 2 --
 
