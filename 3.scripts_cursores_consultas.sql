@@ -289,10 +289,25 @@ ORDER BY totalIncidencias DESC, porcentajePartidosAfectados DESC, p.categoria AS
 
 
 
+-- 16. Arbitros con más incidencias
+SELECT 
+    ar.id,
+    ar.nombreCompleto,
+    COUNT(DISTINCT i.partidoId) AS partidosConIncidencias,
+    COUNT(i.id) AS totalIncidencias,
+    SUM(i.id IS NOT NULL AND a.cargo = 'Principal') AS incidenciasComoPrincipal
+FROM Arbitros ar
+LEFT JOIN Asignaciones a ON ar.id = a.arbitroId
+LEFT JOIN Incidencias i ON a.partidoId = i.partidoId
+GROUP BY ar.id, ar.nombreCompleto
+ORDER BY totalIncidencias DESC, partidosConIncidencias DESC, ar.nombreCompleto ASC;
+
+
+
 -- =========================================================================
 -- BLOQUE 4: NOMINAS Y PEDIDOS
 -- =========================================================================
--- 16. Muestra el saldo acumulado en nomina de cada arbitro junto con sus partidos disputados y la media cobrada por partido
+-- 17. Muestra el saldo acumulado en nomina de cada arbitro junto con sus partidos disputados y la media cobrada por partido
 SELECT 
     ar.id,
     ar.nombreCompleto,
@@ -309,3 +324,47 @@ LEFT JOIN Partidos p
    AND p.fecha < NOW()
 GROUP BY ar.id, ar.nombreCompleto, u.activo, n.saldo
 ORDER BY n.saldo DESC, ar.nombreCompleto ASC;
+
+
+-- 18. Muestra todos los pedidos registrados ordenados del mas reciente al mas antiguo junto con los datos del arbitro y su saldo en nomina
+SELECT 
+    pe.*,
+    ar.nombreCompleto,
+    ar.ciudad,
+    ar.telefono,
+    u.email
+FROM Pedidos pe
+JOIN Arbitros ar ON pe.arbitroId = ar.id
+JOIN Usuarios u ON ar.usuarioId = u.id
+LEFT JOIN Nominas n ON ar.id = n.arbitroId
+ORDER BY pe.id DESC;
+
+
+-- 19. Muestra el resumen economico de nominas agrupado por estado del arbitro (activos y dados de baja)
+SELECT 
+    IF(u.activo = TRUE, 'Activo', 'De baja') AS estado,
+    COUNT(ar.id) AS totalArbitros,
+    SUM(n.saldo IS NOT NULL AND n.saldo > 0) AS arbitrosConSaldo,
+    SUM(n.saldo) AS saldoTotalAcumulado,
+    ROUND(AVG(n.saldo), 2) AS saldoMedio,
+    MIN(n.saldo) AS saldoMinimo,
+    MAX(n.saldo) AS saldoMaximo
+FROM Arbitros ar
+JOIN Usuarios u ON ar.usuarioId = u.id
+LEFT JOIN Nominas n ON ar.id = n.arbitroId
+GROUP BY u.activo
+ORDER BY u.activo DESC;
+
+
+-- 20. Pedidos pendientes de gestión
+SELECT 
+    pe.*,
+    ar.nombreCompleto,
+    ar.ciudad,
+    ar.telefono,
+    u.email
+FROM Pedidos pe
+JOIN Arbitros ar ON pe.arbitroId = ar.id
+JOIN Usuarios u ON ar.usuarioId = u.id
+WHERE pe.resuelto = FALSE
+ORDER BY pe.id ASC;
