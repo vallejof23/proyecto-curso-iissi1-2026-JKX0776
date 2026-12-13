@@ -32,7 +32,7 @@ Comité de árbitros: Entidad organizadora encargada de gestionar el arbitraje.
          
 Designación / Asignación: Asignación formal de un árbitro a un partido específico.
 
-Disponibilidad: Franjas horarias y fechas en las que un árbitro puede ser designado.
+Disponibilidad: Franja de tiempo con un inicio y fin donde el árbitro se encuentra disponible.
 
 Equipo arbitral: Conjunto de árbitros asignados a un mismo partido.
 
