@@ -314,9 +314,9 @@ Prueba: se rechaza modificar el precio de un partido con resultado.
  Como administrador, quiero que no se pueda modificar ni eliminar una designación de un partido que ya tiene resultado, para conservar el historial de quién arbitró cada partido y no descuadrar los pagos.
 Prueba: se rechaza cambiar el cargo o eliminar una designación de un partido con resultado.
 
-#### R.N.18. Suspender un partido anula su resultado.
- Como administrador, quiero que al marcar un partido como suspendido se elimine su resultado si lo tenía, para que un partido que no se ha jugado no conserve marcador ni cuente para el salario.
-Prueba: al suspender un partido con resultado, el resultado se elimina.
+#### R.N.18. No se puede suspender un partido con resultado
+ Como administrador, quiero que no se pueda suspender un partido que tuviera resultado.
+Prueba: al suspender un partido con resultado, salta un error.
 
 #### R.N.19. Disponibilidades sin solapamiento.
  Como árbitro, quiero que mis franjas de disponibilidad de un mismo día no se puedan solapar entre sí, para no constar a la vez como disponible y como no disponible.
