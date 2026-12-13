@@ -49,9 +49,9 @@ Partido suspendido: Estado de un encuentro que ha sido cancelado o interrumpido.
 ### 3.1. Requisitos generales
 
 Necesitamos de un sistema que cumpla con los siguiente requisitos establecidos:
-Aplicación con autenticación y control de acceso por rol.
-Gestión de árbitros, partidos, designaciones, resultados, incidencias y contabilidad.
-Consulta de partidos con filtros por categoría, género, competición.
+* Aplicación con autenticación y control de acceso por rol.
+* Gestión de árbitros, partidos, designaciones, resultados, incidencias y contabilidad.
+* Consulta de partidos con filtros por categoría, género, competición.
 
 
 ### 3.2. Usuarios del sistema
