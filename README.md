@@ -57,8 +57,8 @@ Necesitamos de un sistema que cumpla con los siguiente requisitos establecidos:
 ### 3.2. Usuarios del sistema
 
 Los usuarios del sistema serán los siguientes:
-Administrador: Gestor del comité, se encargará de gestionar usuarios, árbitros, partidos, designaciones y consultar toda la contabilidad.
-Árbitro: Usuario con acceso al sistema, podrá consultar sus partidos, registrar resultado e incidencias de sus partidos, consultar su contabilidad.
+* Administrador: Gestor del comité, se encargará de gestionar usuarios, árbitros, partidos, designaciones y consultar toda la contabilidad.
+* Árbitro: Usuario con acceso al sistema, podrá consultar sus partidos, registrar resultado e incidencias de sus partidos, consultar su contabilidad.
 
 ## 4. Catálogo de requisitos
 
@@ -141,8 +141,8 @@ Se puede filtrar por árbitro y por rango de fechas.
 La suma de totales individuales coincide con el total general.
 
 #### R.F.13. Gestionar mi Disponibilidad
-Como árbitro quiero indicar mi disponibilidad por fecha y franja horaria para que el comité no me designe cuando no pueda arbitrar.
-Se puede crear una disponibilidad con fecha, hora de inicio, hora de fin, disponible (sí/no) y observaciones opcionales.
+Como árbitro quiero indicar mi disponibilidad dando una franja de inicio y otra de fin de mi disponibilidad, fuera de esa franja no podré ser designado.
+Se puede crear una disponibilidad con fecha, hora de inicio, hora de fin y observaciones opcionales.
 La hora de fin debe ser posterior a la de inicio.
 Un árbitro puede modificar o eliminar sus disponibilidades, y sólo las suyas.
 Se debe aplicar la regla de negocio R.N.13 y R.N.19.
