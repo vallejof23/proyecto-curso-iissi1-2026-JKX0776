@@ -162,52 +162,52 @@ Se puede filtrar por tipo de prenda.
 
 #### R.I.01. Información de usuario
 Como administrador quiero almacenar los datos de acceso de cada usuario para autenticarlos.
-Se almacenan email (único) y contraseña.
-Un usuario es Admin o Árbitro; el Admin tiene un atributo rol.
+* Se almacenan email (único) y contraseña.
+* Un usuario es Admin o Árbitro; el Admin tiene un atributo rol.
 
 #### R.I.02. Información de árbitro
 Como administrador quiero almacenar los datos personales y de contacto de cada árbitro para gestionarlo.
-Se almacenan nombre completo, DNI (único), ciudad y número de teléfono.
-Cada árbitro está asociado a un único usuario.
+* Se almacenan nombre completo, DNI (único), ciudad y número de teléfono.
+* Cada árbitro está asociado a un único usuario.
 
 #### R.I.03. Información de partido
 Como administrador quiero almacenar los datos de cada partido para planificarlo y arbitrarlo.
-Se almacenan: identificador, categoría, género, competición, jornada, lugar, fecha (y hora), equipo local, equipo visitante, suspendido (sí/no) y precio.
-El resultado se almacena aparte (R.I.08) y no existe hasta que se juega el partido.
-Suspendido es falso por defecto.
+* Se almacenan: identificador, categoría, género, competición, jornada, lugar, fecha (y hora), equipo local, equipo visitante, suspendido (sí/no) y precio.
+* El resultado se almacena aparte (R.I.08) y no existe hasta que se juega el partido.
+* Suspendido es falso por defecto.
 
 #### R.I.04. Información de asignación
 Como administrador quiero almacenar la designación de un árbitro en un partido para saber quién arbitra y con qué función.
-Se almacenan el árbitro, el partido, el cargo y las observaciones (opcionales).
-Un partido puede tener varias designaciones y un árbitro varias.
-La pareja árbitro–partido es única.
+* Se almacenan el árbitro, el partido, el cargo y las observaciones (opcionales).
+* Un partido puede tener varias designaciones y un árbitro varias.
+* La pareja árbitro–partido es única.
 
 #### R.I.05. Información de incidencia
-Como árbitro quiero almacenar la descripción de una incidencia para dejar constancia de lo ocurrido.
-Se almacenan la descripción y el partido al que pertenece.
-Se recomienda almacenar también fecha de registro y autor.
+* Como árbitro quiero almacenar la descripción de una incidencia para dejar constancia de lo ocurrido.
+* Se almacenan la descripción y el partido al que pertenece.
+* Se recomienda almacenar también fecha de registro y autor.
 
 #### R.I.06. Información de nóminas
 Como administrador quiero almacenar el salario (derivado) de cada árbitro para controlar los pagos.
-Cada árbitro tiene una contabilidad con su nómina (/nomina).
-El salario es un atributo derivado y se calcula a partir de los partidos no suspendidos en que ha sido designado.
+* Cada árbitro tiene una nomina con su saldo.
+* El salario es un atributo derivado y se calcula a partir de los partidos no suspendidos en que ha sido designado.
 
 #### R.I.07. Información de valores enumerados
 Como administrador quiero que ciertos campos tomen valores cerrados para evitar datos incoherentes.
-Categoría: Senior, Junior, Cadete, Infantil, Mini.
-Competición: A, B, C.
-Género: Masculino, Femenino, Mixto.
-Cargo: Principal, Auxiliar, Mesa.
+* Categoría: Senior, Junior, Cadete, Infantil, Mini.
+* Competición: A, B, C.
+* Género: Masculino, Femenino, Mixto.
+* Cargo: Principal, Auxiliar, Mesa.
 
 #### R.I.08. Información de resultado
 Como árbitro quiero almacenar el resultado de un partido para dejar constancia de su marcador.
-Se almacenan los puntos de local y los puntos de visitante.
-Cada resultado pertenece a un único partido y un partido tiene como máximo un resultado.
+* Se almacenan los puntos de local y los puntos de visitante.
+* Cada resultado pertenece a un único partido y un partido tiene como máximo un resultado.
 
 #### R.I.09. Información de disponibilidad
 Como árbitro quiero almacenar mis franjas de disponibilidad para que el comité las tenga en cuenta al designar.
-Se almacenan fecha, hora de inicio, hora de fin, disponible (sí/no) y observaciones (opcional).
-Cada disponibilidad pertenece a un único árbitro y un árbitro puede tener varias.
+* Se almacenan fecha, hora de inicio, hora de fin y observaciones (opcional).
+* Cada disponibilidad pertenece a un único árbitro y un árbitro puede tener varias.
 
 
 ### 4.1.2. Reglas de negocio
