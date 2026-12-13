@@ -10,8 +10,11 @@
 ## 1. Introducción al problema
 
 El comité de árbitros de baloncesto organiza el arbitraje de partidos de distintas categorías (Senior, Junior, Cadete, Infantil, Mini), géneros (masculino, femenino, mixto) y competiciones (A, B, C). Cada partido necesita un equipo arbitral compuesto por varios árbitros con diferentes cargos (principal, auxiliar, mesa). 
-Como clientes estarán nuestros árbitros a quienes designaremos y por supuesto pagaremos, además tendremos como usuarios administradores a todos los designadores que contamos en nuestro equipo de administración en el comité.
+
+Como usuarios estarán nuestros árbitros a quienes designaremos y por supuesto pagaremos, además tendremos como usuarios administradores a todos los designadores que contamos en nuestro equipo de administración en el comité.
+
 La situación actual la podemos explicar brevemente, las designaciones, los resultados, las incidencias y los pagos se gestionan mediante hojas de cálculo, mensajes por correo electrónico o telegram e incluso por papel en los peores casos. Mediante hojas de cálculo los designadores organizan la jornada y posteriormente son enviadas por correo electrónico y telegram. Tras el fin de la jornada cada árbitro principal debe enviar el resultado por correo adjuntando si lo hubiera las incidencias.	Esta situación nos genera solapamiento o huecos sin cubrir en las designaciones, dificultad para que cada árbitro consulte sus partidos, errores en el cálculo de contabilidad de cada árbitro e incidencias que se quedaban sin solventar.
+
 Las expectativas son de centralizar en una aplicación la gestión de árbitros, partidos, designaciones, incidencias y contabilidad, con acceso diferenciado según tu rol, árbitro o designador.
 
 
