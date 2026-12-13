@@ -1,5 +1,4 @@
 -- 1. Calcular el salario acumulado de un arbitro (RN.12 / RF.11)
-DROP FUNCTION IF EXISTS calcular_salario_historico_arbitro;
 DELIMITER //
 CREATE FUNCTION calcular_salario_arbitro(p_arbitro_id INT)
 RETURNS DECIMAL(10,2)
@@ -26,7 +25,6 @@ DELIMITER ;
 
 
 -- 2. Contar cuantos partidos activos (no suspendidos) tiene asignados un arbitro
-DROP FUNCTION IF EXISTS contar_partidos_arbitro;
 DELIMITER //
 CREATE FUNCTION contar_partidos_arbitro(p_arbitro_id INT)
 RETURNS INT
@@ -46,7 +44,6 @@ DELIMITER ;
 
 
 -- 3. Comprobar si un arbitro esta activo o dado de baja (RN.14 / RN.20)
-DROP FUNCTION IF EXISTS es_arbitro_activo;
 DELIMITER //
 CREATE FUNCTION es_arbitro_activo(p_arbitro_id INT)
 RETURNS BOOLEAN
@@ -71,7 +68,6 @@ DELIMITER ;
 
 
 -- 4. Saber si un partido tiene el equipo arbitral completo (RF.02 / RN.06)
-DROP FUNCTION IF EXISTS equipo_arbitral_completo;
 DELIMITER //
 CREATE FUNCTION equipo_arbitral_completo(p_partido_id INT)
 RETURNS BOOLEAN
@@ -105,7 +101,6 @@ DELIMITER ;
 
 
 -- 5. Comprobar si un partido ya tiene resultado registrado (RN.09 / RN.16)
-DROP FUNCTION IF EXISTS partido_tiene_resultado;
 DELIMITER //
 CREATE FUNCTION partido_tiene_resultado(p_partido_id INT)
 RETURNS BOOLEAN
@@ -127,7 +122,6 @@ DELIMITER ;
 
 
 -- 6. Obtener el nombre del equipo ganador de un partido
-DROP FUNCTION IF EXISTS ganador_partido;
 DELIMITER //
 CREATE FUNCTION ganador_partido(p_partido_id INT)
 RETURNS VARCHAR(255)
@@ -168,7 +162,6 @@ DELIMITER ;
 
 
 -- 7. Calcular el total de prendas o material que ha pedido un arbitro (RF.15)
-DROP FUNCTION IF EXISTS total_unidades_pedidas;
 DELIMITER //
 CREATE FUNCTION total_unidades_pedidas(p_arbitro_id INT)
 RETURNS INT
@@ -191,7 +184,6 @@ DELIMITER ;
 
 
 -- 8. Comprobar si un arbitro es polivalente (ha arbitrado en los 3 cargos) (RF.09)
-DROP FUNCTION IF EXISTS es_arbitro_polivalente;
 DELIMITER //
 CREATE FUNCTION es_arbitro_polivalente(p_arbitro_id INT)
 RETURNS BOOLEAN
@@ -225,8 +217,8 @@ DELIMITER ;
 
 
 
-
--- 9. Comprueba que el DNI tenga 8 números y la letra de control correcta
+-- FUNCION 9: validar_dni
+-- Comprueba que el DNI tenga 8 números y la letra de control correcta
 DELIMITER //
 CREATE FUNCTION validar_dni(p_dni VARCHAR(255))
 RETURNS BOOLEAN
@@ -263,3 +255,179 @@ BEGIN
     END IF;
 END //
 DELIMITER ;
+
+
+DELIMITER //
+-- 10. Devuelve los arbitros activos disponibles en una determinada fecha
+CREATE FUNCTION arbitrosDisponiblesFecha(p_fecha DATE)
+RETURNS TEXT
+READS SQL DATA
+BEGIN
+    DECLARE resultado TEXT;
+
+    SELECT GROUP_CONCAT(
+        CONCAT(a.nombreCompleto, ' (', a.ciudad, ' - ', a.telefono, ')')
+        ORDER BY a.nombreCompleto ASC
+        SEPARATOR '\n'
+    )
+    INTO resultado
+    FROM Arbitros a
+    JOIN Usuarios u ON a.usuarioId = u.id
+    WHERE u.activo = TRUE
+      AND NOT EXISTS (
+          SELECT 1
+          FROM Disponibilidades d
+          WHERE d.arbitroId = a.id
+            AND DATE(d.inicio) <= p_fecha
+            AND DATE(d.fin) >= p_fecha
+      );
+
+    RETURN IFNULL(resultado, 'No hay arbitros disponibles en esa fecha');
+END //
+DELIMITER ;
+
+
+
+-- 11. Devuelve la clasificacion por categoria, genero y competicion ordenada por victorias, puntos y promedio de puntos
+DELIMITER //
+CREATE FUNCTION clasificacionLiga(
+    p_categoria VARCHAR(50),
+    p_genero VARCHAR(50),
+    p_competicion VARCHAR(100)
+)
+RETURNS TEXT
+READS SQL DATA
+BEGIN
+    DECLARE resultado TEXT;
+
+    SELECT GROUP_CONCAT(
+        CONCAT(
+            equipo,
+            ' | PJ: ', partidosJugados,
+            ' | V: ', victorias,
+            ' | D: ', derrotas,
+            ' | Pts: ', puntos,
+            ' | Prom: ', promedioPuntos
+        )
+        ORDER BY victorias DESC, puntos DESC, promedioPuntos DESC, equipo ASC
+        SEPARATOR '\n'
+    )
+    INTO resultado
+    FROM (
+        SELECT 
+            equipo,
+            COUNT(*) AS partidosJugados,
+            SUM(puntosFavor > puntosContra) AS victorias,
+            SUM(puntosFavor < puntosContra) AS derrotas,
+            (SUM(puntosFavor > puntosContra) * 2 + SUM(puntosFavor < puntosContra)) AS puntos,
+            ROUND(AVG(puntosFavor), 2) AS promedioPuntos
+        FROM (
+            SELECT 
+                p.equipoLocal AS equipo,
+                r.puntosLocal AS puntosFavor,
+                r.puntosVisitante AS puntosContra
+            FROM Partidos p
+            JOIN Resultados r ON p.id = r.partidoId
+            WHERE p.suspendido = FALSE
+              AND p.categoria = p_categoria
+              AND p.genero = p_genero
+              AND p.competicion = p_competicion
+
+            UNION ALL
+
+            SELECT 
+                p.equipoVisitante AS equipo,
+                r.puntosVisitante AS puntosFavor,
+                r.puntosLocal AS puntosContra
+            FROM Partidos p
+            JOIN Resultados r ON p.id = r.partidoId
+            WHERE p.suspendido = FALSE
+              AND p.categoria = p_categoria
+              AND p.genero = p_genero
+              AND p.competicion = p_competicion
+        ) AS partidosEquipo
+        GROUP BY equipo
+    ) AS clasificacion;
+
+    RETURN IFNULL(resultado, 'No hay resultados para esa clasificacion');
+END //
+DELIMITER ;
+
+
+-- 12. Devuelve la ficha tecnica completa de un partido concreto dado su id
+DELIMITER //
+CREATE FUNCTION fichaTecnicaPartido(p_partidoId INT)
+RETURNS TEXT
+READS SQL DATA
+BEGIN
+    DECLARE resultado TEXT;
+
+    SELECT CONCAT_WS('\n',
+        CONCAT('Partido #', p.id, ' | Jornada ', p.jornada, ' | ', p.fecha),
+        CONCAT(p.competicion, ' - ', p.categoria, ' (', p.genero, ')'),
+        CONCAT('Lugar: ', p.lugar),
+        CONCAT(
+            p.equipoLocal, ' vs ', p.equipoVisitante,
+            ' | Marcador: ',
+            IF(r.id IS NOT NULL, CONCAT(r.puntosLocal, ' - ', r.puntosVisitante), 'Sin resultado')
+        ),
+        CONCAT(
+            'Estado: ',
+            IF(p.suspendido = TRUE, 'Suspendido',
+                IF(r.id IS NOT NULL, 'Finalizado',
+                    IF(p.fecha < NOW(), 'Pendiente de resultado', 'Programado')
+                )
+            )
+        ),
+        CONCAT(
+            'Arbitros: ',
+            IFNULL(
+                GROUP_CONCAT(
+                    DISTINCT CONCAT(ar.nombreCompleto, ' (', a.cargo, ')')
+                    ORDER BY FIELD(a.cargo, 'Principal', 'Auxiliar', 'Mesa')
+                    SEPARATOR ', '
+                ),
+                'Sin asignar'
+            )
+        ),
+        CONCAT('Incidencias: ', COUNT(DISTINCT i.id))
+    )
+    INTO resultado
+    FROM Partidos p
+    LEFT JOIN Resultados r ON p.id = r.partidoId
+    LEFT JOIN Asignaciones a ON p.id = a.partidoId
+    LEFT JOIN Arbitros ar ON a.arbitroId = ar.id
+    LEFT JOIN Incidencias i ON p.id = i.partidoId
+    WHERE p.id = p_partidoId
+    GROUP BY 
+        p.id, p.jornada, p.fecha, p.categoria, p.genero, p.competicion,
+        p.lugar, p.equipoLocal, p.equipoVisitante, p.suspendido,
+        r.id, r.puntosLocal, r.puntosVisitante;
+
+    RETURN IFNULL(resultado, 'Partido no encontrado');
+END //
+DELIMITER ;
+
+-- 13. Devuelve los cargos y datos de los arbitros asignados a un partido concreto dado su id
+DELIMITER //
+CREATE FUNCTION cargosPartido(p_partidoId INT)
+RETURNS TEXT
+READS SQL DATA
+BEGIN
+    DECLARE resultado TEXT;
+
+    SELECT GROUP_CONCAT(
+        CONCAT(a.cargo, ': ', ar.nombreCompleto, ' (', ar.telefono, ')')
+        ORDER BY FIELD(a.cargo, 'Principal', 'Auxiliar', 'Mesa'), ar.nombreCompleto ASC
+        SEPARATOR '\n'
+    )
+    INTO resultado
+    FROM Asignaciones a
+    JOIN Arbitros ar ON a.arbitroId = ar.id
+    WHERE a.partidoId = p_partidoId;
+
+    RETURN IFNULL(resultado, 'Este partido no tiene arbitros asignados');
+END //
+
+DELIMITER ;
+
