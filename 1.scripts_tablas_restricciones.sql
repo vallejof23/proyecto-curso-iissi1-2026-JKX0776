@@ -62,7 +62,7 @@ CREATE OR REPLACE TABLE Nominas (
 CREATE OR REPLACE TABLE Pedidos (
 	id INT PRIMARY KEY AUTO_INCREMENT,
 	producto ENUM ('Camiseta', 'Pantalones', 'Chaqueta', 'Silbato') NOT NULL,
-	talla ENUM('XS', 'S', 'M', 'L', 'XL') NOT NULL,
+	talla ENUM('XS', 'S', 'M', 'L', 'XL', 'Sin Talla') NOT NULL,
 	unidades INT NOT NULL CHECK(unidades >= 1),
 	comentario TEXT,
 	arbitroId INT NOT NULL,
