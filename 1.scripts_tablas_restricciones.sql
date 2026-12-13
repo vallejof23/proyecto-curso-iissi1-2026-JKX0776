@@ -88,7 +88,7 @@ CREATE OR REPLACE TABLE Partidos (
 	equipoLocal VARCHAR(255) NOT NULL,
 	equipoVisitante VARCHAR(255) NOT NULL,
 	suspendido BOOLEAN NOT NULL DEFAULT FALSE,
-	precio INT NOT NULL
+	precio DECIMAL(10,2) NOT NULL
 );
 
 
