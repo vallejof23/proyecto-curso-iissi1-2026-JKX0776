@@ -365,11 +365,9 @@ Prueba: se rechaza registrar un pedido del cual falte algún dato.
 
 ### 5.1. Diagramas de clases UML
 
-![Modelado Conceptual](img/modelo_conceptual.png)
+![Modelado Conceptual](img/modelo_conceptual.jpg)
 
 ### 5.2. Escenarios de prueba
-
-![Modelado Conceptual Relleno](img/modelo_conceptual_relleno.png)
 
 ![](img/escenario_E1.png)
 ![](img/escenario_E2.png)
