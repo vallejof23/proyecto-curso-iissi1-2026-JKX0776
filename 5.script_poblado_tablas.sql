@@ -80,12 +80,12 @@ INSERT INTO Nominas (arbitroId, saldo) VALUES
 INSERT INTO Pedidos (producto, talla, unidades, comentario, arbitroId, resuelto, administradorId) VALUES
 ('Camiseta',   'L',  2, 'Urgente para jornada de copa',     1, TRUE,  3),
 ('Pantalones', 'M',  1, NULL,                               2, TRUE,  3),
-('Silbato',    'S',  3, 'Modelo clásico sin bola',          3, TRUE,  1),
+('Silbato',    'Sin Talla',  3, 'Modelo clásico sin bola',          3, TRUE,  1),
 ('Chaqueta',   'XL', 1, 'Prefiero corte amplio',            4, FALSE, NULL),
 ('Camiseta',   'M',  2, 'Manga corta para pista cubierta',  7, FALSE, NULL),
 ('Pantalones', 'S',  1, NULL,                               8, FALSE, NULL),
 ('Chaqueta',   'L',  1, 'Para partidos de invierno',        9, FALSE, NULL),
-('Silbato',    'M',  2, 'Reposición por pérdida',           1, FALSE, NULL);
+('Silbato',    'Sin Talla',  2, 'Reposición por pérdida',           1, FALSE, NULL);
 
 -- =========================================================================
 -- 7. PARTIDOS (19 partidos: pasados con resultado, pendientes de acta,
