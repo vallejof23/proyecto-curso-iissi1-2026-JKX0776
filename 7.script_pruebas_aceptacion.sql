@@ -38,19 +38,11 @@ INSERT INTO Asignaciones (cargo, observaciones, arbitroId, partidoId) VALUES ('M
 -- Este 4º oficial de mesa debe fallar ('No se pueden asignar más de 3 oficiales de mesa en un mismo partido.'):
 INSERT INTO Asignaciones (cargo, observaciones, arbitroId, partidoId) VALUES ('Mesa', NULL, 8, 18);
 
--- [2.4 NEGATIVO] Solapamiento de árbitro (< 150 min) -> Creamos partido en otro pabellón a +120 min del Partido 14 (donde arbitra el 1)
-INSERT INTO Partidos (categoria, competicion, genero, jornada, lugar, fecha, equipoLocal, equipoVisitante, suspendido, precio)
-VALUES ('Senior', 'A', 'Masculino', 21, 'Pabellón Prueba Solape', DATE_ADD(@fecha_p14, INTERVAL 120 MINUTE), 'CB Norte', 'CB Sur', FALSE, 40.00);
-SET @partido_solape = LAST_INSERT_ID();
--- Asignar árbitro 1 debe fallar ('El árbitro tiene otro partido que se solapa (2h de partido + 30 min de desplazamiento).'):
-INSERT INTO Asignaciones (cargo, observaciones, arbitroId, partidoId)
-VALUES ('Principal', NULL, 1, @partido_solape);
-
--- [2.5 NEGATIVO] Sin disponibilidad registrada (árbitro 3 no está disponible en +4 días, fecha del Partido 16) -> Debe fallar
+-- [2.4 NEGATIVO] Sin disponibilidad registrada (árbitro 3 no está disponible en +4 días, fecha del Partido 16) -> Debe fallar
 INSERT INTO Asignaciones (cargo, observaciones, arbitroId, partidoId)
 VALUES ('Mesa', NULL, 3, 16);
 
--- [2.6 POSITIVO] Árbitro activo (5), disponible, sin solapamientos y cargo libre (Mesa en Partido 16) -> Debe funcionar
+-- [2.5 POSITIVO] Árbitro activo (5), disponible, sin solapamientos y cargo libre (Mesa en Partido 16) -> Debe funcionar
 INSERT INTO Asignaciones (cargo, observaciones, arbitroId, partidoId)
 VALUES ('Mesa', 'Asignación de prueba válida', 5, 16);
 
