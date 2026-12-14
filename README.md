@@ -452,7 +452,7 @@ erDiagram
     ARBITROS ||--o{ INCIDENCIAS : "redacta"
 ```
 
-```
+```text
 Usuarios (id, email, contraseña, activo)
 PK (id)
 AK (email)
@@ -504,33 +504,42 @@ FK (arbitroId) / Arbitros
 FK (partidoId) / Partidos
 ```
 
-Restricciones declarativas de atributos:
+### Restricciones declarativas de atributos
 
-* **Usuarios:** `email` y `contrasena` NOT NULL; `baja` NOT NULL con valor por defecto falso (RN-14). La contraseña se guarda cifrada (RN-02).
-* **Admins:** `rol` NOT NULL.
-* **Arbitros:** `nombreCompleto`, `dni`, `ciudad` NOT NULL.
-* **Partidos:** todos los atributos NOT NULL. `categoria` IN (Senior, Junior, Cadete, Infantil, Mini); `genero` IN (Masculino, Femenino, Mixto); `competicion` IN (A, B, C); `suspendido` por defecto falso; `precio` >= 0 (RN-11); `equipoLocal` <> `equipoVisitante` (RN-05).
-* **Resultados:** `puntosLocal` y `puntosVisitante` NOT NULL y >= 0 (RN-09).
-* **Incidencias:** `descripcion` NOT NULL y no vacía (RN-10).
-* **Asignaciones:** `cargo` NOT NULL IN (Principal, Auxiliar, Mesa).
-* **Disponibilidades:** todos NOT NULL salvo `observaciones`; `horaFin` > `horaInicio` (RF-13).
-* **Pedidos:** `producto` IN (silbato, camiseta, pantalones, chaqueta); `talla` IN (XS, S, M, L, XL); `cantidad` > 0; todos NOT NULL salvo `comentario` (RN-22).
+* **Usuarios:** `email` `UNIQUE NOT NULL` (RN-01); `contraseña` `NOT NULL` con `CHECK (CHAR_LENGTH(contraseña) >= 8)` (RN-02); `activo` `BOOLEAN NOT NULL DEFAULT TRUE` para la baja lógica (RN-14).
+* **Administradores:** `rol` `NOT NULL`; `usuarioId` `UNIQUE NOT NULL`.
+* **Arbitros:** `nombreCompleto`, `dni`, `ciudad`, `telefono` (`INT`) y `usuarioId` `NOT NULL`; `dni`, `telefono` y `usuarioId` `UNIQUE`; `CHECK (LENGTH(telefono) = 9)`.
+* **Disponibilidades:** `inicio`, `fin` (`DATETIME`) y `arbitroId` `NOT NULL`; `observaciones` opcional; `CHECK (inicio < fin)` (coherente con RF-13 y el trigger `validar_disponibilidad`).
+* **Nominas:** `arbitroId` `UNIQUE NOT NULL`; `saldo` `DECIMAL(10,2) NOT NULL` con `CHECK (saldo >= 0)`.
+* **Pedidos:** `producto` `ENUM('Camiseta', 'Pantalones', 'Chaqueta', 'Silbato') NOT NULL`; `talla` `ENUM('XS', 'S', 'M', 'L', 'XL', 'Sin Talla') NOT NULL`; `unidades` `INT NOT NULL CHECK (unidades >= 1)`; `resuelto` `BOOLEAN NOT NULL DEFAULT FALSE`; `arbitroId` `NOT NULL`; `comentario` y `administradorId` opcionales (RN-22).
+* **Partidos:** todos los atributos `NOT NULL`; `categoria` `ENUM('Senior', 'Junior', 'Cadete', 'Infantil', 'Mini')`; `competicion` `ENUM('A', 'B', 'C')`; `genero` `ENUM('Masculino', 'Femenino', 'Mixto')`; `jornada` `INT CHECK (jornada > 0)`; `suspendido` `BOOLEAN DEFAULT FALSE`; `precio` `DECIMAL(10,2) CHECK (precio >= 0.00)` (RN-05, RN-11).
+* **Incidencias:** `informe`, `partidoId` y `arbitroId` `NOT NULL`; `partidoId` `UNIQUE` para garantizar como máximo una incidencia por partido (RN-10).
+* **Resultados:** `puntosLocal` y `puntosVisitante` `NOT NULL` con `CHECK (>= 0)` (RN-09); `partidoId` `UNIQUE NOT NULL`.
+* **Asignaciones:** `cargo` `ENUM('Principal', 'Auxiliar', 'Mesa') NOT NULL`; `arbitroId` y `partidoId` `NOT NULL`; `observaciones` opcional; `UNIQUE (arbitroId, partidoId)` para impedir que un mismo árbitro tenga dos cargos en el mismo partido (RN-06).
 
-Notas de la transformación:
+### Notas de la transformación
 
-* **Nómina no genera relación:** su único atributo, `/saldo`, es derivado y la asociación con Árbitro es 1 a 1. Almacenarlo permitiría modificarlo a mano (RN-12). Se obtendrá mediante una vista que suma el precio de los partidos con resultado y no suspendidos de cada árbitro.
-* **Asignaciones** procede de la clase asociativa de *arbitra* (muchos a muchos entre Árbitro y Partido). Su clave primaria garantiza una única pareja árbitro-partido, y la clave alternativa (partidoId, cargo) que cada cargo lo ocupe un solo árbitro por partido (RN-06).
-* **Resultados** depende de Partido con multiplicidad 1 a 0..1, por lo que su clave primaria es también clave ajena a Partidos.
-* **Enumeraciones:** se implementan con CHECK ... IN al ser conjuntos cerrados, pequeños y sin atributos propios.
-* **Atributos añadidos** respecto al diagrama UML por exigirlo los requisitos: `baja` en Usuarios (RN-14), y `fechaRegistro` y `autorId` en Incidencias (RI-05, RF-06). La AK (partidoId) en Incidencias refleja el máximo de una incidencia por partido (RN-10).
-* **Restricciones no declarativas** (solapes de partidos, designaciones y disponibilidades, quién y cuándo registra resultados e incidencias, inalterabilidad tras el resultado, disyunción Admin/Árbitro): se implementarán con triggers.
-* **3FN:** en todas las relaciones, los atributos no clave dependen únicamente de la clave primaria y no existen dependencias transitivas. Los datos personales dependen de `arbitroId`, los del partido de `partidoId`, y `cargo` y `observaciones` de la pareja completa (arbitroId, partidoId).
+* **Claves primarias subrogadas (`id`):** todas las tablas emplean un identificador autoincremental `id`, manteniendo las restricciones de unicidad del dominio mediante claves alternativas (`UNIQUE`), lo que simplifica las referencias desde procedimientos, consultas y la futura capa de aplicación.
+* **Nominas (Contabilidad):** se materializa en una relación 1 a 1 con `Arbitros` (`arbitroId UNIQUE NOT NULL`) que mantiene el saldo acumulado con precisión exacta (`DECIMAL(10,2)`). Su valor se inicializa a `0.00` en el procedimiento `crear_arbitro`, se actualiza de forma transaccional al registrar resultados mediante `registrar_resultado_y_pagar` y puede recalcularse o auditarse en cualquier momento con la función `calcular_salario_arbitro` (RN-12).
+* **Asignaciones:** procede de la asociación muchos a muchos entre `Arbitros` y `Partidos`. Se define `AK (arbitroId, partidoId)` para evitar duplicidad de cargo de un mismo árbitro en un partido, pero **no** se declara `AK (partidoId, cargo)` porque R.N.06 permite hasta 3 oficiales con cargo `'Mesa'` en un mismo encuentro; los límites por cargo (1 `Principal`, 1 `Auxiliar` y hasta 3 `Mesa`) se controlan en el trigger `validar_asignacion`.
+* **Resultados e Incidencias:** ambas mantienen multiplicidad 1 a 0..1 respecto a `Partidos`, garantizada de forma declarativa mediante `AK (partidoId)`. En `Incidencias` se incorpora además `arbitroId` como clave ajena a `Arbitros` para registrar el autor del informe (RI-05, RF-06).
+* **Pedidos:** se añaden `resuelto` (falso por defecto) y `administradorId` (nulo hasta que un administrador resuelve el pedido, con `ON DELETE SET NULL`) para soportar la gestión de solicitudes, así como el valor `'Sin Talla'` en `talla` para productos como `'Silbato'`.
+* **Disponibilidades:** se modela con dos marcas temporales `inicio` y `fin` (`DATETIME`) que representan las franjas en las que el árbitro **sí** está disponible para ser designado (RF-13).
+* **Enumeraciones:** los dominios cerrados (`categoria`, `competicion`, `genero`, `cargo`, `producto`, `talla`) se implementan de forma nativa con `ENUM` (RI-07).
+* **Restricciones no declarativas:** las reglas que implican varias filas, fechas dinámicas o validaciones entre tablas (solapamiento de pistas y árbitros, comprobación de disponibilidad, cupos de cargos, validación del DNI, inalterabilidad tras el resultado, baja lógica con partidos futuros y disyunción `Administradores`/`Arbitros`) se implementan mediante triggers, funciones y procedimientos almacenados.
+* **Justificación de 3FN:** todas las relaciones están en Primera Forma Normal (atributos atómicos, sin grupos repetitivos), en Segunda Forma Normal (todas poseen clave primaria simple `id`, por lo que no pueden existir dependencias parciales respecto a la PK, y en `Asignaciones` tampoco hay dependencias parciales respecto a la clave candidata `(arbitroId, partidoId)`) y en Tercera Forma Normal (no existen dependencias transitivas entre atributos no clave: los datos de acceso dependen únicamente de `Usuarios.id`, los datos personales de `Arbitros.id`, el saldo de `Nominas.id`/`arbitroId`, los datos del encuentro de `Partidos.id` y la gestión del pedido de `Pedidos.id`).
 
 ## 7.1. Justificación de la estrategia de transformación de jerarquías
 
-Justificación de la relación disjunta/completa de Usuario (Admin, Árbitro):
+La jerarquía de especialización de **Usuario** en **Administrador** y **Árbitro** es **total (completa)** —todo usuario pertenece a uno de los dos perfiles— y **disjunta** —una misma cuenta no puede ser simultáneamente administrador y árbitro.
 
-Al ser una clasificación completa (todo usuario es Admin o Árbitro) y disjunta, se podía usar la estrategia de una tabla única o una tabla por clase. Con una sola tabla, los cinco atributos de las subclases (`dni`, `nombreCompleto`, `ciudad`, `telefono` y `rol`) quedarían a nulo en una de las dos clases de usuarios. Con una tabla por subclase y ninguna para Usuario, la unicidad del email (RN-01), el inicio de sesión y la baja lógica (RN-14) afectan a ambos tipos y exigirían un trigger para mantener un email único entre dos tablas. Por ello se ha optado por una tabla para la superclase Usuarios, con los atributos comunes (email, contraseña y baja), y una tabla para cada subclase, Admins y Arbitros, cuya clave primaria es también clave ajena a Usuarios. De esta manera no hay ningún valor nulo por la jerarquía y el email único y la baja se controlan de forma declarativa en un solo sitio, con la pequeña desventaja de tener que hacer un JOIN para obtener los datos completos de un árbitro o de un administrador. La disyunción (que un mismo usuario no esté en Admins y Arbitros a la vez) se garantizará con un trigger.
+Para su paso a tablas se evaluaron las tres estrategias clásicas:
+
+1. **Tabla única para toda la jerarquía:** agrupar todos los atributos en `Usuarios` dejaría permanentemente nulos `rol` en las filas de árbitros y cinco columnas (`nombreCompleto`, `dni`, `ciudad`, `telefono`) en las filas de administradores, dificultando además las restricciones `NOT NULL` y las claves ajenas específicas de cada rol (por ejemplo, que solo un `Arbitro` pueda tener `Nominas`, `Disponibilidades` o `Asignaciones`, y solo un `Administrador` pueda resolver `Pedidos`).
+2. **Una tabla por subclase (sin superclase `Usuarios`):** duplicaría `email`, `contraseña` y `activo` en `Administradores` y `Arbitros`, impidiendo garantizar de forma declarativa la unicidad global del correo electrónico (RN-01) y complicando la autenticación unificada.
+3. **Tabla para la superclase y tabla para cada subclase (estrategia elegida):** se crea la tabla `Usuarios` con los atributos comunes (`id`, `email`, `contraseña`, `activo`) y las tablas `Administradores` y `Arbitros`, cada una con su clave primaria subrogada `id` y una clave ajena `usuarioId UNIQUE NOT NULL` referenciando a `Usuarios(id)` con `ON DELETE CASCADE` y `ON UPDATE CASCADE`.
+
+Con esta estrategia se eliminan los valores nulos derivados de la herencia, se centralizan de forma declarativa el inicio de sesión, el `email` único (RN-01), la longitud de contraseña (RN-02) y el estado de baja lógica `activo` (RN-14), y las demás tablas pueden apuntar de forma estricta a `Arbitros(id)` o `Administradores(id)` según corresponda. El coste es asumir un `JOIN` con `Usuarios` al consultar el perfil completo, y garantizar la **disyunción** mediante dos triggers `BEFORE INSERT` (`validar_disyuncion_admin` y `validar_disyuncion_arbitro`), que impiden asociar un mismo `usuarioId` a ambas subclases.
 
 ### 8. Matriz de trazabilidad MC/SQL (opcional):
 
