@@ -1,13 +1,13 @@
-DROP TABLE Asignaciones;
-DROP TABLE Resultados;
-DROP TABLE incidencias;
-DROP TABLE partidos;
-DROP TABLE pedidos;
-DROP TABLE nominas;
-DROP TABLE disponibilidades;
-DROP TABLE arbitros;
-DROP TABLE administradores;
-DROP TABLE usuarios;
+DROP TABLE IF EXISTS Asignaciones;
+DROP TABLE IF EXISTS Resultados;
+DROP TABLE IF EXISTS incidencias;
+DROP TABLE IF EXISTS partidos;
+DROP TABLE IF EXISTS pedidos;
+DROP TABLE IF EXISTS nominas;
+DROP TABLE IF EXISTS disponibilidades;
+DROP TABLE IF EXISTS arbitros;
+DROP TABLE IF EXISTS administradores;
+DROP TABLE IF EXISTS usuarios;
 
 
 CREATE OR REPLACE TABLE Usuarios (
@@ -31,7 +31,7 @@ CREATE OR REPLACE TABLE Arbitros (
 	nombreCompleto VARCHAR(255) NOT NULL,
 	dni VARCHAR(255) UNIQUE NOT NULL,
 	ciudad VARCHAR(255) NOT NULL,
-	telefono INT UNIQUE NOT NULL CHECK (LENGTH(telefono) = 9),
+	telefono VARCHAR(255) UNIQUE NOT NULL CHECK (LENGTH(telefono) = 9),
 	usuarioId INT UNIQUE NOT NULL,
 	FOREIGN KEY(usuarioId) REFERENCES Usuarios(id)
 		ON DELETE CASCADE
@@ -44,9 +44,10 @@ CREATE OR REPLACE TABLE Disponibilidades (
 	fin DATETIME NOT NULL,
 	observaciones TEXT,
 	arbitroId INT NOT NULL,
+	CHECK(inicio <= fin)
 	FOREIGN KEY(arbitroId) REFERENCES Arbitros(id)
 		ON DELETE RESTRICT
-		ON UPDATE RESTRICT
+		ON UPDATE RESTRICT	
 );
 
 CREATE OR REPLACE TABLE Nominas (
@@ -73,7 +74,7 @@ CREATE OR REPLACE TABLE Pedidos (
 		ON UPDATE RESTRICT,
 	FOREIGN KEY (administradorId) REFERENCES Administradores(id)
 		ON DELETE SET NULL 
-		ON UPDATE SET NULL 
+		ON UPDATE CASCADE 
 );
 
 
@@ -82,13 +83,13 @@ CREATE OR REPLACE TABLE Partidos (
 	categoria ENUM ('Senior', 'Junior', 'Cadete', 'Infantil', 'Mini') NOT NULL,
 	competicion ENUM ('A', 'B', 'C') NOT NULL,
 	genero ENUM('Masculino', 'Femenino', 'Mixto') NOT NULL,
-	jornada INT CHECK(jornada > 0),
+	jornada INT NOT NULL CHECK(jornada > 0),
 	lugar VARCHAR(255) NOT NULL,
 	fecha DATETIME NOT NULL,
 	equipoLocal VARCHAR(255) NOT NULL,
 	equipoVisitante VARCHAR(255) NOT NULL,
 	suspendido BOOLEAN NOT NULL DEFAULT FALSE,
-	precio DECIMAL(10,2) NOT NULL
+	precio DECIMAL(10,2) NOT NULL CHECK (precio >= 0.00)
 );
 
 
