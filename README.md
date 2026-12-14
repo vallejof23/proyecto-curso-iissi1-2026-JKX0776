@@ -518,7 +518,7 @@ Restricciones declarativas de atributos:
 
 Notas de la transformación:
 
-* **Contabilidad no genera relación:** su único atributo, `/salario`, es derivado y la asociación con Árbitro es 1 a 1. Almacenarlo permitiría modificarlo a mano (RN-12). Se obtendrá mediante una vista que suma el precio de los partidos con resultado y no suspendidos de cada árbitro.
+* **Nómina no genera relación:** su único atributo, `/saldo`, es derivado y la asociación con Árbitro es 1 a 1. Almacenarlo permitiría modificarlo a mano (RN-12). Se obtendrá mediante una vista que suma el precio de los partidos con resultado y no suspendidos de cada árbitro.
 * **Asignaciones** procede de la clase asociativa de *arbitra* (muchos a muchos entre Árbitro y Partido). Su clave primaria garantiza una única pareja árbitro-partido, y la clave alternativa (partidoId, cargo) que cada cargo lo ocupe un solo árbitro por partido (RN-06).
 * **Resultados** depende de Partido con multiplicidad 1 a 0..1, por lo que su clave primaria es también clave ajena a Partidos.
 * **Enumeraciones:** se implementan con CHECK ... IN al ser conjuntos cerrados, pequeños y sin atributos propios.
