@@ -79,16 +79,16 @@ BEGIN
         SET MESSAGE_TEXT = 'Ese cargo ya está cubierto en este partido.';
     END IF;
 
-    -- R.N.06: Máximo 4 oficiales de Mesa por partido
+    -- R.N.06: Máximo 3 oficiales de Mesa por partido
     IF NEW.cargo = 'Mesa' THEN
         SELECT COUNT(*) INTO v_num_mesas
         FROM Asignaciones
         WHERE partidoId = NEW.partidoId
           AND cargo = 'Mesa';
 
-        IF v_num_mesas >= 4 THEN
+        IF v_num_mesas >= 3 THEN
             SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'No se pueden asignar más de 4 oficiales de mesa en un mismo partido.';
+            SET MESSAGE_TEXT = 'No se pueden asignar más de 3 oficiales de mesa en un mismo partido.';
         END IF;
     END IF;
 
@@ -105,18 +105,19 @@ BEGIN
         SET MESSAGE_TEXT = 'El árbitro tiene otro partido que se solapa (2h de partido + 30 min de desplazamiento).';
     END IF;
 
-    -- R.N.07: Respetar franjas marcadas como no disponibles (incluye solapamientos parciales)
-    IF EXISTS (
+    -- R.N.07: El árbitro debe tener una franja de disponibilidad que cubra todo el partido (2h)
+    IF NOT EXISTS (
         SELECT 1 FROM Disponibilidades
         WHERE arbitroId = NEW.arbitroId
-          AND inicio < DATE_ADD(v_fecha, INTERVAL 2 HOUR)
-          AND fin > v_fecha
+          AND inicio <= v_fecha
+          AND fin >= DATE_ADD(v_fecha, INTERVAL 2 HOUR)
     ) THEN
         SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'El árbitro ha indicado que no está disponible en esa franja.';
+        SET MESSAGE_TEXT = 'El árbitro no tiene disponibilidad registrada para la franja horaria de este partido.';
     END IF;
 END //
 DELIMITER ;
+
 
 
 
