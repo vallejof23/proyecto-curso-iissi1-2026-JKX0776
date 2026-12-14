@@ -263,7 +263,7 @@ RETURNS BOOLEAN
 READS SQL DATA
 BEGIN
     DECLARE v_activo BOOLEAN;
-    DECLARE v_indisponible INT;
+    DECLARE v_disponible INT;
     DECLARE v_partidos INT;
 
     -- Comprobamos si el arbitro existe y esta activo
@@ -276,21 +276,21 @@ BEGIN
         RETURN FALSE;
     END IF;
 
-    -- Comprobamos si tiene alguna franja de indisponibilidad en esa fecha
-    SELECT COUNT(disponibilidades.id) INTO v_indisponible
+    -- Comprobamos si tiene alguna franja de disponibilidad registrada en esa fecha
+    SELECT COUNT(*) INTO v_disponible
     FROM Disponibilidades
     WHERE arbitroId = p_arbitro_id
       AND p_fecha BETWEEN DATE(inicio) AND DATE(fin);
 
     -- Comprobamos si ya tiene un partido no suspendido asignado ese dia
-    SELECT COUNT(a.id) INTO v_partidos
+    SELECT COUNT(*) INTO v_partidos
     FROM Asignaciones a
     JOIN Partidos p ON a.partidoId = p.id
     WHERE a.arbitroId = p_arbitro_id
       AND p.suspendido = FALSE
       AND DATE(p.fecha) = p_fecha;
 
-    IF v_indisponible = 0 AND v_partidos = 0 THEN
+    IF v_disponible > 0 AND v_partidos = 0 THEN
         RETURN TRUE;
     ELSE
         RETURN FALSE;
