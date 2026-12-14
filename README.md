@@ -367,7 +367,7 @@ Como árbitro quiero almacenar mis franjas de disponibilidad para que el comité
 
 ### 5.1. Diagramas de clases UML
 
-![Modelado Conceptual](img/modelo_conceptual.jpg)
+![Modelado Conceptual](img/modelado_conceptual.png)
 
 ### 5.2. Escenarios de prueba
 
