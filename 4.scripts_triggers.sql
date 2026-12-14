@@ -286,3 +286,43 @@ BEGIN
     END IF;
 END //
 DELIMITER ;
+
+
+
+
+-- TRIGGER 9: Disyunción Usuarios (impide registrar como Administrador a un usuario que ya es Árbitro)
+DELIMITER //
+CREATE TRIGGER validar_disyuncion_admin
+BEFORE INSERT ON Administradores
+FOR EACH ROW
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM Arbitros
+        WHERE usuarioId = NEW.usuarioId
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Este usuario ya está registrado como árbitro y no puede ser administrador.';
+    END IF;
+END //
+DELIMITER ;
+
+
+
+
+-- TRIGGER 10: Disyunción Usuarios (impide registrar como Árbitro a un usuario que ya es Administrador)
+DELIMITER //
+CREATE TRIGGER validar_disyuncion_arbitro
+BEFORE INSERT ON Arbitros
+FOR EACH ROW
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM Administradores
+        WHERE usuarioId = NEW.usuarioId
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Este usuario ya está registrado como administrador y no puede ser árbitro.';
+    END IF;
+END //
+DELIMITER ;
