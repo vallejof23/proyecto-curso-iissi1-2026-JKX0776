@@ -144,8 +144,6 @@ END //
 DELIMITER ;
 
 
-
-
 -- PROCEDIMIENTO 4: actualizar_perfil_arbitro
 -- Permite a un árbitro actualizar solo su email, contraseña y/o teléfono (pasar NULL en los campos que no se quieran modificar)
 DELIMITER //
@@ -207,7 +205,6 @@ BEGIN
     COMMIT;
 END //
 DELIMITER ;
-
 
 
 -- PROCEDIMIENTO 5: reprogramar_partido
@@ -378,6 +375,223 @@ BEGIN
             INSERT INTO Asignaciones (cargo, observaciones, arbitroId, partidoId)
             VALUES ('Mesa', p_observaciones, p_mesa3Id, p_partidoId);
         END IF;
+    COMMIT;
+END //
+DELIMITER ;
+
+
+
+
+-- PROCEDIMIENTO 7: suspender_partido
+-- Marca un partido como suspendido conservando sus designaciones (RN.15 / RN.18)
+DELIMITER //
+CREATE PROCEDURE suspender_partido(
+    IN p_partidoId INT
+)
+BEGIN
+    DECLARE v_suspendido BOOLEAN;
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    -- Comprobar que el partido existe
+    IF NOT EXISTS (
+        SELECT 1 FROM Partidos WHERE id = p_partidoId
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'El partido indicado no existe.';
+    END IF;
+
+    -- Comprobar que no está ya suspendido
+    SELECT suspendido INTO v_suspendido
+    FROM Partidos
+    WHERE id = p_partidoId;
+
+    IF v_suspendido = TRUE THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'El partido ya está marcado como suspendido.';
+    END IF;
+
+    -- Dispara el trigger actualizacion_partido (RN.18: impide suspender si ya tiene resultado)
+    START TRANSACTION;
+        UPDATE Partidos
+        SET suspendido = TRUE
+        WHERE id = p_partidoId;
+    COMMIT;
+END //
+DELIMITER ;
+
+
+
+
+-- PROCEDIMIENTO 8: reasignar_asignacion
+-- Quita a un árbitro de una asignación concreta y se la asigna a otro
+DELIMITER //
+CREATE PROCEDURE reasignar_asignacion(
+    IN p_asignacionId INT,
+    IN p_nuevoArbitroId INT
+)
+BEGIN
+    DECLARE v_arbitroActualId INT;
+    DECLARE v_partidoId INT;
+    DECLARE v_cargo VARCHAR(20);
+    DECLARE v_observaciones TEXT;
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    -- Comprobar que la asignación existe
+    IF NOT EXISTS (
+        SELECT 1 FROM Asignaciones WHERE id = p_asignacionId
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'La asignación indicada no existe.';
+    END IF;
+
+    -- Comprobar que el árbitro sustituto existe
+    IF NOT EXISTS (
+        SELECT 1 FROM Arbitros WHERE id = p_nuevoArbitroId
+    ) THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'El árbitro sustituto indicado no existe.';
+    END IF;
+
+    SELECT arbitroId, partidoId, cargo, observaciones
+    INTO v_arbitroActualId, v_partidoId, v_cargo, v_observaciones
+    FROM Asignaciones
+    WHERE id = p_asignacionId;
+
+    IF v_arbitroActualId = p_nuevoArbitroId THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'El árbitro sustituto debe ser distinto al árbitro actualmente asignado.';
+    END IF;
+
+    -- Se hace DELETE + INSERT en transacción para que se disparen los triggers existentes
+    START TRANSACTION;
+        -- Dispara eliminar_asignacion_finalizada (impide cambiar partidos ya con resultado)
+        DELETE FROM Asignaciones
+        WHERE id = p_asignacionId;
+
+        -- Dispara validar_asignacion (activo, solapamientos, disponibilidades y cargos)
+        INSERT INTO Asignaciones (cargo, observaciones, arbitroId, partidoId)
+        VALUES (v_cargo, v_observaciones, p_nuevoArbitroId, v_partidoId);
+    COMMIT;
+END //
+DELIMITER ;
+
+
+
+-- PROCEDIMIENTO 9: dar_baja_arbitro
+-- Realiza la baja lógica de un árbitro (activo = FALSE) conservando su histórico (RN.14)
+DELIMITER //
+CREATE PROCEDURE dar_baja_arbitro(
+    IN p_arbitroId INT
+)
+BEGIN
+    DECLARE v_usuarioId INT;
+    DECLARE v_activo BOOLEAN;
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    -- Comprobar que el árbitro existe y obtener su cuenta de usuario
+    SELECT ar.usuarioId, u.activo
+    INTO v_usuarioId, v_activo
+    FROM Arbitros ar
+    JOIN Usuarios u ON ar.usuarioId = u.id
+    WHERE ar.id = p_arbitroId;
+
+    IF v_usuarioId IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'El árbitro indicado no existe.';
+    END IF;
+
+    IF v_activo = FALSE THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'El árbitro ya se encuentra dado de baja.';
+    END IF;
+
+    -- Dispara el trigger validar_baja_arbitro (impide la baja si tiene partidos futuros sin reasignar)
+    START TRANSACTION;
+        UPDATE Usuarios
+        SET activo = FALSE
+        WHERE id = v_usuarioId;
+    COMMIT;
+END //
+DELIMITER ;
+
+
+-- PROCEDIMIENTO 10: crear_pedido
+-- Registra un pedido de material de un árbitro activo validando producto, talla y unidades (RF.15 / RN.22)
+DELIMITER //
+CREATE PROCEDURE crear_pedido(
+    IN p_arbitroId INT,
+    IN p_producto VARCHAR(50),
+    IN p_talla VARCHAR(20),
+    IN p_unidades INT,
+    IN p_comentario TEXT
+)
+BEGIN
+    DECLARE v_activo BOOLEAN;
+    DECLARE v_tallaFinal VARCHAR(20);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    -- Comprobar que el árbitro existe y está activo
+    SELECT u.activo INTO v_activo
+    FROM Arbitros ar
+    JOIN Usuarios u ON ar.usuarioId = u.id
+    WHERE ar.id = p_arbitroId;
+
+    IF v_activo IS NULL THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'El árbitro indicado no existe.';
+    END IF;
+
+    IF v_activo = FALSE THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Un árbitro dado de baja no puede realizar pedidos.';
+    END IF;
+
+    -- Validar producto
+    IF p_producto IS NULL OR p_producto NOT IN ('Camiseta', 'Pantalones', 'Chaqueta', 'Silbato') THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'El producto indicado no es válido.';
+    END IF;
+
+    -- Validar unidades
+    IF p_unidades IS NULL OR p_unidades < 1 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Debe solicitar al menos 1 unidad.';
+    END IF;
+
+    -- Validar coherencia entre producto y talla
+    IF p_producto = 'Silbato' THEN
+        SET v_tallaFinal = 'Sin Talla';
+    ELSE
+        IF p_talla IS NULL OR p_talla NOT IN ('XS', 'S', 'M', 'L', 'XL') THEN
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Debe indicar una talla válida (XS, S, M, L, XL) para esta prenda.';
+        END IF;
+        SET v_tallaFinal = p_talla;
+    END IF;
+
+    START TRANSACTION;
+        INSERT INTO Pedidos (producto, talla, unidades, comentario, arbitroId, resuelto, administradorId)
+        VALUES (p_producto, v_tallaFinal, p_unidades, p_comentario, p_arbitroId, FALSE, NULL);
     COMMIT;
 END //
 DELIMITER ;
