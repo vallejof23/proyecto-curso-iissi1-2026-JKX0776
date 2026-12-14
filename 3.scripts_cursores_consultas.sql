@@ -1,30 +1,24 @@
 -- =========================================================================
 -- BLOQUE 1: PARTIDOS Y DESIGNACIONES
 -- =========================================================================
--- 1. Muestra los arbitros activos disponibles la proxima semana, su rango de disponibilidad y su proxima indisponibilidad si tiene
+-- 1. Muestra los arbitros activos con disponibilidad registrada en la proxima semana y sus franjas disponibles
 SELECT 
     a.id,
     a.nombreCompleto,
     a.ciudad,
     a.telefono,
     u.email,
-    DATE(NOW()) AS disponibleDesde,
-    DATE(DATE_ADD(NOW(), INTERVAL 7 DAY)) AS disponibleHasta
+    d.inicio AS disponibleDesde,
+    d.fin AS disponibleHasta,
+    d.observaciones
 FROM Arbitros a
 JOIN Usuarios u ON a.usuarioId = u.id
-LEFT JOIN Disponibilidades d 
-    ON d.arbitroId = a.id 
-   AND d.inicio >= DATE_ADD(NOW(), INTERVAL 7 DAY)
+JOIN Disponibilidades d ON d.arbitroId = a.id
 WHERE u.activo = TRUE
-  AND NOT EXISTS (
-      SELECT 1
-      FROM Disponibilidades d2
-      WHERE d2.arbitroId = a.id
-        AND d2.inicio < DATE_ADD(NOW(), INTERVAL 7 DAY)
-        AND d2.fin > NOW()
-  )
-GROUP BY a.id, a.nombreCompleto, a.ciudad, a.telefono, u.email
-ORDER BY a.nombreCompleto ASC;
+  AND d.inicio < DATE_ADD(NOW(), INTERVAL 7 DAY)
+  AND d.fin > NOW()
+ORDER BY a.nombreCompleto ASC, d.inicio ASC;
+
 
 
 -- 2. Muestra los partidos no suspendidos a los que les falta algun cargo obligatorio (Principal, Auxiliar o Mesa)
