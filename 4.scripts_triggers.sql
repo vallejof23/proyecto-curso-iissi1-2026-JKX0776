@@ -280,7 +280,7 @@ BEGIN
         SET MESSAGE_TEXT = 'No se puede modificar el precio de un partido que ya tiene resultado.';
     END IF;
 
-    -- R.N.18: Suspender un partido anula su resultado si lo tenía
+    -- R.N.18: No se puede suspender un partido si tenía resultado
     IF OLD.suspendido = FALSE AND NEW.suspendido = TRUE AND v_tiene_resultado THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'No se puede suspender un partido con resultado.';
