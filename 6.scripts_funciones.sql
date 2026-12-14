@@ -216,47 +216,7 @@ END //
 DELIMITER ;
 
 
-
--- 9. Comprueba que el DNI tenga 8 números y la letra de control correcta
-DELIMITER //
-CREATE FUNCTION validar_dni(p_dni VARCHAR(255))
-RETURNS BOOLEAN
-DETERMINISTIC
-BEGIN
-    DECLARE v_numero INT;
-    DECLARE v_letra CHAR(1);
-    DECLARE v_resto INT;
-    DECLARE v_letras VARCHAR(23) DEFAULT 'TRWAGMYFPDXBNJZSQVHLCKE';
-    DECLARE v_letra_correcta CHAR(1);
-
-    -- Comprobar que no es nulo y mide exactamente 9 caracteres
-    IF p_dni IS NULL OR LENGTH(p_dni) <> 9 THEN
-        RETURN FALSE;
-    END IF;
-
-    -- Comprobar que los 8 primeros caracteres son números
-    IF LEFT(p_dni, 8) NOT REGEXP '^[0-9]+$' THEN
-        RETURN FALSE;
-    END IF;
-
-    -- Separar los 8 números y pasar la letra final a mayúscula
-    SET v_numero = CAST(LEFT(p_dni, 8) AS UNSIGNED);
-    SET v_letra = UPPER(RIGHT(p_dni, 1));
-
-    -- Calcular el módulo 23 y sacar la letra que corresponde en la cadena
-    SET v_resto = v_numero MOD 23;
-    SET v_letra_correcta = SUBSTRING(v_letras, v_resto + 1, 1);
-
-    IF v_letra = v_letra_correcta THEN
-        RETURN TRUE;
-    ELSE
-        RETURN FALSE;
-    END IF;
-END //
-DELIMITER ;
-
-
--- 10. Comprobar si un arbitro esta activo y disponible en una fecha concreta (RF.14 / RN.07 / RN.20)
+-- 9. Comprobar si un arbitro esta activo y disponible en una fecha concreta (RF.14 / RN.07 / RN.20)
 DELIMITER //
 CREATE FUNCTION esta_arbitro_disponible(p_arbitro_id INT, p_fecha DATE)
 RETURNS BOOLEAN
@@ -299,7 +259,7 @@ END //
 DELIMITER ;
 
 
--- 11. Contar cuantas victorias tiene un equipo en partidos no suspendidos con resultado
+-- 10. Contar cuantas victorias tiene un equipo en partidos no suspendidos con resultado
 DELIMITER //
 CREATE FUNCTION contar_victorias_equipo(p_equipo VARCHAR(255))
 RETURNS INT
@@ -329,7 +289,7 @@ END //
 DELIMITER ;
 
 
--- 12. Obtener el estado actual de un partido concreto (RF.04 / RF.05 / RN.15)
+-- 11. Obtener el estado actual de un partido concreto (RF.04 / RF.05 / RN.15)
 DELIMITER //
 CREATE FUNCTION estado_partido(p_partido_id INT)
 RETURNS VARCHAR(50)
@@ -374,7 +334,7 @@ END //
 DELIMITER ;
 
 
--- 13. Obtener el nombre del arbitro principal asignado a un partido concreto (RF.05 / RN.09)
+-- 12. Obtener el nombre del arbitro principal asignado a un partido concreto (RF.05 / RN.09)
 DELIMITER //
 CREATE FUNCTION obtener_arbitro_principal(p_partido_id INT)
 RETURNS VARCHAR(255)
