@@ -287,8 +287,6 @@ GROUP BY p.categoria
 ORDER BY totalIncidencias DESC, porcentajePartidosAfectados DESC, p.categoria ASC;
 
 
-
-
 -- 16. Arbitros con más incidencias
 SELECT 
     ar.id,
@@ -315,18 +313,17 @@ SELECT
     COUNT(p.id) AS partidosDisputados,
     IF(COUNT(p.id) > 0, ROUND(n.saldo / COUNT(p.id), 2), 0) AS mediaPorPartido
 FROM Arbitros ar
-JOIN Usuarios u ON ar.usuarioId = u.id
 LEFT JOIN Nominas n ON ar.id = n.arbitroId
 LEFT JOIN Asignaciones a ON ar.id = a.arbitroId
 LEFT JOIN Partidos p 
     ON a.partidoId = p.id 
    AND p.suspendido = FALSE 
    AND p.fecha < NOW()
-GROUP BY ar.id, ar.nombreCompleto, u.activo, n.saldo
+GROUP BY ar.id, ar.nombreCompleto, n.saldo
 ORDER BY n.saldo DESC, ar.nombreCompleto ASC;
 
 
--- 18. Muestra todos los pedidos registrados ordenados del mas reciente al mas antiguo junto con los datos del arbitro y su saldo en nomina
+-- 18. Muestra todos los pedidos registrados ordenados del mas reciente al mas antiguo junto con los datos del arbitro
 SELECT 
     pe.*,
     ar.nombreCompleto,
@@ -336,7 +333,6 @@ SELECT
 FROM Pedidos pe
 JOIN Arbitros ar ON pe.arbitroId = ar.id
 JOIN Usuarios u ON ar.usuarioId = u.id
-LEFT JOIN Nominas n ON ar.id = n.arbitroId
 ORDER BY pe.id DESC;
 
 
