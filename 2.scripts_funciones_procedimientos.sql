@@ -1,3 +1,18 @@
+-- =========================================================================
+-- ELIMINACIÓN DE PROCEDIMIENTOS
+-- =========================================================================
+DROP PROCEDURE IF EXISTS crear_arbitro;
+DROP PROCEDURE IF EXISTS registrar_resultado_y_pagar;
+DROP PROCEDURE IF EXISTS marcar_pedido_resuelto;
+DROP PROCEDURE IF EXISTS actualizar_perfil_arbitro;
+DROP PROCEDURE IF EXISTS reprogramar_partido;
+DROP PROCEDURE IF EXISTS asignar_equipo_arbitral;
+DROP PROCEDURE IF EXISTS suspender_partido;
+DROP PROCEDURE IF EXISTS reasignar_asignacion;
+DROP PROCEDURE IF EXISTS dar_baja_arbitro;
+DROP PROCEDURE IF EXISTS crear_pedido;
+
+
 -- PROCEDIMIENTO 1: crear_arbitro
 -- Alta de usuario, ficha de árbitro y cuenta en Nominas
 DELIMITER //
