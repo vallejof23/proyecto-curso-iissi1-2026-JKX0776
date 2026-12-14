@@ -1,3 +1,18 @@
+-- =========================================================================
+-- ELIMINACIÓN DE TRIGGERS
+-- =========================================================================
+DROP TRIGGER IF EXISTS validar_partido;
+DROP TRIGGER IF EXISTS validar_asignacion;
+DROP TRIGGER IF EXISTS eliminar_asignacion_finalizada;
+DROP TRIGGER IF EXISTS validar_incidencia;
+DROP TRIGGER IF EXISTS validar_baja_arbitro;
+DROP TRIGGER IF EXISTS validar_disponibilidad;
+DROP TRIGGER IF EXISTS validar_resultado;
+DROP TRIGGER IF EXISTS actualizacion_partido;
+DROP TRIGGER IF EXISTS validar_disyuncion_admin;
+DROP TRIGGER IF EXISTS validar_disyuncion_arbitro;
+
+
 -- TRIGGER 1: RN.05 Y RN.11
 DELIMITER //
 CREATE TRIGGER validar_partido
@@ -327,3 +342,6 @@ BEGIN
     END IF;
 END //
 DELIMITER ;
+
+
+
