@@ -80,7 +80,7 @@ Se debe aplicar la regla de negocio R.N.06 y R.N.15.
 #### R.F.03. Consultar Árbitros Candidatos para un Partido
 Como administrador quiero consultar los árbitros que se pueden designar en un partido concreto para elegir a quién designar sin incumplir las reglas de negocio.
 Solo aparecen los árbitros que no están de baja, que no están ya designados en ese partido, que no tienen otro partido que se solape con él y que han indicado que están disponibles en esa franja.
-Un árbitro que no ha indicado nada se considera disponible.
+Un árbitro que no ha indicado nada se considera no disponible.
 Se debe aplicar la regla de negocio R.N.06, R.N.07, R.N.14 y R.N.20.
 
 #### R.F.04. Consultar mis Partidos
