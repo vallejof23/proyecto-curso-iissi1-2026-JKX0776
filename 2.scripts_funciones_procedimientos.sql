@@ -270,17 +270,21 @@ BEGIN
         SET MESSAGE_TEXT = 'Alguno de los árbitros designados tiene otro partido que se solapa en la nueva fecha.';
     END IF;
 
-    -- R.N.07: Comprobar que ningún árbitro asignado haya marcado indisponibilidad en la nueva franja
+    -- R.N.07: Comprobar que todos los árbitros asignados tengan disponibilidad en la nueva franja (2h)
     IF EXISTS (
         SELECT 1
         FROM Asignaciones a
-        JOIN Disponibilidades d ON a.arbitroId = d.arbitroId
         WHERE a.partidoId = p_partidoId
-          AND d.inicio < DATE_ADD(p_nuevaFecha, INTERVAL 2 HOUR)
-          AND d.fin > p_nuevaFecha
+          AND NOT EXISTS (
+              SELECT 1
+              FROM Disponibilidades d
+              WHERE d.arbitroId = a.arbitroId
+                AND d.inicio <= p_nuevaFecha
+                AND d.fin >= DATE_ADD(p_nuevaFecha, INTERVAL 2 HOUR)
+          )
     ) THEN
         SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Alguno de los árbitros designados no está disponible en la nueva franja horaria.';
+        SET MESSAGE_TEXT = 'Alguno de los árbitros designados no tiene disponibilidad registrada en la nueva franja horaria.';
     END IF;
 
     START TRANSACTION;
