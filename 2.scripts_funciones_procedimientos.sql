@@ -52,7 +52,7 @@ CREATE PROCEDURE registrar_resultado_y_pagar(
     IN p_puntosVisitante INT
 )
 BEGIN
-    DECLARE v_precio INT;
+    DECLARE v_precio DECIMAL(10,2);
 
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
