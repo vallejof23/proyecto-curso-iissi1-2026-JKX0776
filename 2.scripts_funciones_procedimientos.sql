@@ -207,9 +207,11 @@ END //
 DELIMITER ;
 
 
+
 -- PROCEDIMIENTO 5: reprogramar_partido
--- Cambia fecha y lugar de un partido sin resultado (y opcionalmente lo reactiva)
--- validando pista libre y disponibilidad del equipo arbitral ya asignado
+-- Cambia fecha y lugar de un partido sin resultado (y lo reactiva)
+-- validando fecha futura, pista libre y disponibilidad del equipo arbitral ya asignado
+DROP PROCEDURE IF EXISTS reprogramar_partido;
 DELIMITER //
 CREATE PROCEDURE reprogramar_partido(
     IN p_partidoId INT,
@@ -233,6 +235,12 @@ BEGIN
     IF p_nuevaFecha IS NULL OR p_nuevoLugar IS NULL OR TRIM(p_nuevoLugar) = '' THEN
         SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'La nueva fecha y el nuevo lugar son obligatorios.';
+    END IF;
+
+    -- Comprobar que la nueva fecha sea futura
+    IF p_nuevaFecha <= NOW() THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'La nueva fecha del partido debe ser posterior al momento actual.';
     END IF;
 
     -- No se puede reprogramar un partido que ya se jugó y tiene resultado
