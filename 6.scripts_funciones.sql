@@ -1,3 +1,21 @@
+-- =========================================================================
+-- ELIMINACIÓN DE FUNCIONES
+-- =========================================================================
+DROP FUNCTION IF EXISTS calcular_salario_arbitro;
+DROP FUNCTION IF EXISTS contar_partidos_arbitro;
+DROP FUNCTION IF EXISTS es_arbitro_activo;
+DROP FUNCTION IF EXISTS equipo_arbitral_completo;
+DROP FUNCTION IF EXISTS partido_tiene_resultado;
+DROP FUNCTION IF EXISTS ganador_partido;
+DROP FUNCTION IF EXISTS total_unidades_pedidas;
+DROP FUNCTION IF EXISTS es_arbitro_polivalente;
+DROP FUNCTION IF EXISTS esta_arbitro_disponible;
+DROP FUNCTION IF EXISTS contar_victorias_equipo;
+DROP FUNCTION IF EXISTS estado_partido;
+DROP FUNCTION IF EXISTS obtener_arbitro_principal;
+
+
+
 -- 1. Calcular el salario acumulado de un arbitro (RN.12 / RF.11)
 DELIMITER //
 CREATE FUNCTION calcular_salario_arbitro(p_arbitro_id INT)
