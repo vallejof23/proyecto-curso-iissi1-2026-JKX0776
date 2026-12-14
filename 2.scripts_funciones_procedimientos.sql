@@ -19,12 +19,6 @@ BEGIN
         RESIGNAL;
     END;
 
-    -- R.N.04: Validar formato y letra del DNI mediante función
-    IF NOT validar_dni(p_dni) THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'El DNI introducido no es válido.';
-    END IF;
-
     START TRANSACTION;
         INSERT INTO Usuarios (email, contraseña, activo)
         VALUES (p_email, p_contrasena, TRUE);
