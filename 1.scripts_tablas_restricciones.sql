@@ -44,7 +44,7 @@ CREATE OR REPLACE TABLE Disponibilidades (
 	fin DATETIME NOT NULL,
 	observaciones TEXT,
 	arbitroId INT NOT NULL,
-	CHECK(inicio <= fin)
+	CHECK(inicio <= fin),
 	FOREIGN KEY(arbitroId) REFERENCES Arbitros(id)
 		ON DELETE RESTRICT
 		ON UPDATE RESTRICT	
