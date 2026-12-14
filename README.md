@@ -79,7 +79,7 @@ Se debe aplicar la regla de negocio R.N.06 y R.N.15.
 
 #### R.F.03. Consultar Árbitros Candidatos para un Partido
 Como administrador quiero consultar los árbitros que se pueden designar en un partido concreto para elegir a quién designar sin incumplir las reglas de negocio.
-Solo aparecen los árbitros que no están de baja, que no están ya designados en ese partido, que no tienen otro partido que se solape con él y que no han indicado que no están disponibles en esa franja.
+Solo aparecen los árbitros que no están de baja, que no están ya designados en ese partido, que no tienen otro partido que se solape con él y que han indicado que están disponibles en esa franja.
 Un árbitro que no ha indicado nada se considera disponible.
 Se debe aplicar la regla de negocio R.N.06, R.N.07, R.N.14 y R.N.20.
 
@@ -109,7 +109,7 @@ Si varios árbitros empatan con el máximo, se muestran todos.
 Se debe aplicar la regla de negocio R.N.15.
 
 #### R.F.08. Consultar Agenda de un Árbitro
-Como administrador quiero consultar en una única lista, ordenada por fecha y hora, los partidos designados y las franjas en las que no está disponible un árbitro, para ver sus compromisos antes de designarle.
+Como administrador quiero consultar en una única lista, ordenada por fecha y hora, los partidos designados y las franjas en las que está disponible un árbitro, para ver sus compromisos antes de designarle.
 Los partidos suspendidos no aparecen.
 Un árbitro sólo puede consultar su propia agenda.
 Se debe aplicar la regla de negocio R.N.07 y R.N.13.
@@ -251,11 +251,11 @@ Como árbitro quiero almacenar mis franjas de disponibilidad para que el comité
 * Prueba: se rechaza asignar un cuarto oficial de mesa en un mismo partido.
 
 #### R.N.07. Sin solapamientos y respeto de la disponibilidad.
- Como administrador, quiero que un árbitro no pueda ser designado en dos partidos cuyos horarios se solapen (se estima una duración de 2 horas más 30 minutos de margen de desplazamiento) ni en una franja en la que haya indicado que no está disponible, para evitar los solapamientos de las hojas de cálculo y no designar a quien no puede acudir. Si el árbitro no ha indicado nada, se le considera disponible.
+ Como administrador, quiero que un árbitro no pueda ser designado en dos partidos cuyos horarios se solapen (se estima una duración de 2 horas más 30 minutos de margen de desplazamiento) ni en una franja en la que no haya indicado que está disponible, para evitar los solapamientos de las hojas de cálculo y no designar a quien no puede acudir. Si el árbitro no ha indicado nada, no se le considera disponible.
 * Prueba: con un partido a las 10:00, se rechaza designarlo a las 11:00 y a las 12:15.
 * Prueba: con un partido a las 10:00, se acepta designarlo a las 12:30.
-* Prueba: se rechaza designar a un árbitro en una franja marcada como no disponible.
-* Prueba: se acepta designar a un árbitro que no ha registrado ninguna disponibilidad.
+* Prueba: se acepta designar a un árbitro en una franja marcada como disponible.
+* Prueba: se rechaza designar a un árbitro que no ha registrado ninguna disponibilidad.
 
 #### R.N.08. Designaciones solo por el administrador.
  Como administrador, quiero ser el único que cree, modifique o anule designaciones, mientras que los árbitros solo las consultan, para mantener un criterio único.
@@ -435,65 +435,73 @@ Como árbitro quiero almacenar mis franjas de disponibilidad para que el comité
 
 ## 7. Modelo relacional en 3FN
 
-* Relaciones obtenidas al aplicar la transformación del modelo conceptual.
+* Relaciones obtenidas al aplicar la transformación del modelo conceptual al esquema implementado en SQL.
 
 ```mermaid
 erDiagram
-    USUARIOS ||--o| ADMINS : "es"
+    USUARIOS ||--o| ADMINISTRADORES : "es"
     USUARIOS ||--o| ARBITROS : "es"
+    ARBITROS ||--|| NOMINAS : "tiene"
+    ARBITROS ||--o{ DISPONIBILIDADES : "registra"
+    ARBITROS ||--o{ PEDIDOS : "realiza"
+    ADMINISTRADORES ||--o{ PEDIDOS : "gestiona"
     ARBITROS ||--o{ ASIGNACIONES : "es designado en"
     PARTIDOS ||--o{ ASIGNACIONES : "tiene"
-    ARBITROS ||--o{ DISPONIBILIDADES : "tiene"
-    ARBITROS ||--o{ PEDIDOS : "pide"
     PARTIDOS ||--o| RESULTADOS : "termina en"
     PARTIDOS ||--o| INCIDENCIAS : "sufre"
-    ARBITROS ||--o{ INCIDENCIAS : "registra"
+    ARBITROS ||--o{ INCIDENCIAS : "redacta"
 ```
 
 ```
-Usuarios (usuarioId, email, contrasena, baja)
-PK (usuarioId)
+Usuarios (id, email, contraseña, activo)
+PK (id)
 AK (email)
 
-Admins (adminId, rol)
-PK (adminId)
-FK (adminId)/Usuarios
+Administradores (id, rol, usuarioId)
+PK (id)
+AK (usuarioId)
+FK (usuarioId) / Usuarios (ON DELETE CASCADE, ON UPDATE CASCADE)
 
-Arbitros (arbitroId, nombreCompleto, dni, ciudad, telefono)
-PK (arbitroId)
-FK (arbitroId)/Usuarios
+Arbitros (id, nombreCompleto, dni, ciudad, telefono, usuarioId)
+PK (id)
 AK (dni)
+AK (telefono)
+AK (usuarioId)
+FK (usuarioId) / Usuarios (ON DELETE CASCADE, ON UPDATE CASCADE)
 
-Partidos (partidoId, categoria, genero, competicion, jornada, lugar, fecha,
-equipoLocal, equipoVisitante, suspendido, precio)
-PK (partidoId)
-AK (lugar, fecha)
+Disponibilidades (id, inicio, fin, observaciones, arbitroId)
+PK (id)
+FK (arbitroId) / Arbitros (ON DELETE RESTRICT, ON UPDATE RESTRICT)
 
-Resultados (partidoId, puntosLocal, puntosVisitante)
-PK (partidoId)
-FK (partidoId)/Partidos
+Nominas (id, arbitroId, saldo)
+PK (id)
+AK (arbitroId)
+FK (arbitroId) / Arbitros (ON DELETE RESTRICT, ON UPDATE RESTRICT)
 
-Incidencias (incidenciaId, descripcion, fechaRegistro, partidoId, autorId)
-PK (incidenciaId)
-FK (partidoId)/Partidos
-FK (autorId)/Arbitros
+Pedidos (id, producto, talla, unidades, comentario, arbitroId, resuelto, administradorId)
+PK (id)
+FK (arbitroId) / Arbitros (ON DELETE RESTRICT, ON UPDATE RESTRICT)
+FK (administradorId) / Administradores (ON DELETE SET NULL, ON UPDATE CASCADE)
+
+Partidos (id, categoria, competicion, genero, jornada, lugar, fecha, equipoLocal, equipoVisitante, suspendido, precio)
+PK (id)
+
+Incidencias (id, informe, partidoId, arbitroId)
+PK (id)
 AK (partidoId)
+FK (partidoId) / Partidos (ON DELETE CASCADE, ON UPDATE CASCADE)
+FK (arbitroId) / Arbitros (ON DELETE RESTRICT, ON UPDATE RESTRICT)
 
-Asignaciones (arbitroId, partidoId, cargo, observaciones)
-PK (arbitroId, partidoId)
-FK (arbitroId)/Arbitros
-FK (partidoId)/Partidos
-AK (partidoId, cargo)
+Resultados (id, puntosLocal, puntosVisitante, partidoId)
+PK (id)
+AK (partidoId)
+FK (partidoId) / Partidos (ON DELETE CASCADE, ON UPDATE CASCADE)
 
-Disponibilidades (disponibilidadId, arbitroId, fecha, horaInicio, horaFin,
-disponible, observaciones)
-PK (disponibilidadId)
-FK (arbitroId)/Arbitros
-AK (arbitroId, fecha, horaInicio)
-
-Pedidos (pedidoId, arbitroId, producto, talla, cantidad, comentario)
-PK (pedidoId)
-FK (arbitroId)/Arbitros
+Asignaciones (id, cargo, observaciones, arbitroId, partidoId)
+PK (id)
+AK (arbitroId, partidoId)
+FK (arbitroId) / Arbitros
+FK (partidoId) / Partidos
 ```
 
 Restricciones declarativas de atributos:
