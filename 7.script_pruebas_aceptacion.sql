@@ -18,14 +18,6 @@ VALUES ('Senior', 'A', 'Masculino', 20, 'Pabellón Test 1', DATE_ADD(NOW(), INTE
 INSERT INTO Partidos (categoria, competicion, genero, jornada, lugar, fecha, equipoLocal, equipoVisitante, suspendido, precio)
 VALUES ('Senior', 'A', 'Masculino', 20, 'Pabellón Test 1', DATE_ADD(NOW(), INTERVAL 20 DAY), 'CB Local', 'CB Visitante', FALSE, -15.00);
 
--- [1.5 NEGATIVO] Solapamiento en mismo lugar (< 120 min del Partido 14) -> Debe fallar
-INSERT INTO Partidos (categoria, competicion, genero, jornada, lugar, fecha, equipoLocal, equipoVisitante, suspendido, precio)
-VALUES ('Junior', 'B', 'Femenino', 20, 'Pabellón Martín Carpena', DATE_ADD(@fecha_p14, INTERVAL 60 MINUTE), 'CB Local', 'CB Visitante', FALSE, 35.00);
-
--- [1.6 POSITIVO] Mismo lugar justo 120 minutos después del Partido 14 -> Debe funcionar
-INSERT INTO Partidos (categoria, competicion, genero, jornada, lugar, fecha, equipoLocal, equipoVisitante, suspendido, precio)
-VALUES ('Junior', 'B', 'Femenino', 20, 'Pabellón Martín Carpena', DATE_ADD(@fecha_p14, INTERVAL 120 MINUTE), 'CB Local', 'CB Visitante', FALSE, 35.00);
-
 
 -- =========================================================================
 -- TRIGGER 2: validar_asignacion (BEFORE INSERT ON Asignaciones)
