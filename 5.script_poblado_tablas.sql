@@ -46,16 +46,26 @@ INSERT INTO Arbitros (nombreCompleto, dni, ciudad, telefono, usuarioId) VALUES
 ('Isabel Serrano Cruz',    '71300012N', 'Málaga',   611111122, 15);
 
 -- =========================================================================
--- 4. DISPONIBILIDADES (franjas en las que NO están disponibles)
--- Árbitros 3, 4 y 7 bloqueados la próxima semana; 1, 2 y 5 fuera de esa ventana
+-- 4. DISPONIBILIDADES (franjas en las que SÍ están disponibles)
+-- Árbitros 1, 2, 5, 6, 8, 9 y 10 disponibles la próxima semana;
+-- Árbitros 3, 4 y 7 sin disponibilidad en los próximos 7 días (vuelven después)
 -- =========================================================================
 INSERT INTO Disponibilidades (inicio, fin, observaciones, arbitroId) VALUES
-(DATE_ADD(NOW(), INTERVAL 1 DAY),  DATE_ADD(NOW(), INTERVAL 5 DAY),  'Viaje de trabajo',       3),
-(DATE_ADD(NOW(), INTERVAL 3 DAY),  DATE_ADD(NOW(), INTERVAL 6 DAY),  'Exámenes universitarios', 4),
-(DATE_ADD(NOW(), INTERVAL 2 DAY),  DATE_ADD(NOW(), INTERVAL 4 DAY),  'Molestias en el tobillo', 7),
-(DATE_SUB(NOW(), INTERVAL 18 DAY), DATE_SUB(NOW(), INTERVAL 16 DAY), 'Asunto familiar',         1),
-(DATE_ADD(NOW(), INTERVAL 20 DAY), DATE_ADD(NOW(), INTERVAL 25 DAY), 'Vacaciones programadas',  2),
-(DATE_SUB(NOW(), INTERVAL 32 DAY), DATE_SUB(NOW(), INTERVAL 28 DAY), 'Baja médica puntual',     5);
+(DATE_SUB(NOW(), INTERVAL 65 DAY), DATE_ADD(NOW(), INTERVAL 15 DAY),  'Disponibilidad temporada completa',        1),
+(DATE_SUB(NOW(), INTERVAL 65 DAY), DATE_ADD(NOW(), INTERVAL 15 DAY),  'Disponibilidad total mañanas y tardes',    2),
+(DATE_SUB(NOW(), INTERVAL 65 DAY), DATE_SUB(NOW(), INTERVAL 12 HOUR), 'Disponible hasta esta jornada',            3),
+(DATE_ADD(NOW(), INTERVAL 10 DAY), DATE_ADD(NOW(), INTERVAL 25 DAY),  'Vuelta tras viaje de trabajo',           3),
+(DATE_SUB(NOW(), INTERVAL 65 DAY), DATE_SUB(NOW(), INTERVAL 12 HOUR), 'Disponible antes de exámenes',             4),
+(DATE_ADD(NOW(), INTERVAL 12 DAY), DATE_ADD(NOW(), INTERVAL 25 DAY),  'Disponible tras exámenes universitarios',  4),
+(DATE_SUB(NOW(), INTERVAL 65 DAY), DATE_ADD(NOW(), INTERVAL 15 DAY),  'Disponibilidad fines de semana y tardes',  5),
+(DATE_SUB(NOW(), INTERVAL 65 DAY), DATE_ADD(NOW(), INTERVAL 15 DAY),  'Disponibilidad completa',                  6),
+(DATE_SUB(NOW(), INTERVAL 65 DAY), DATE_SUB(NOW(), INTERVAL 12 HOUR), 'Disponible hasta lesión leve',             7),
+(DATE_ADD(NOW(), INTERVAL 14 DAY), DATE_ADD(NOW(), INTERVAL 28 DAY),  'Alta médica estimada',                     7),
+(DATE_SUB(NOW(), INTERVAL 65 DAY), DATE_ADD(NOW(), INTERVAL 15 DAY),  'Disponibilidad completa',                  8),
+(DATE_SUB(NOW(), INTERVAL 65 DAY), DATE_ADD(NOW(), INTERVAL 15 DAY),  'Disponibilidad completa',                  9),
+(DATE_SUB(NOW(), INTERVAL 10 DAY), DATE_ADD(NOW(), INTERVAL 15 DAY),  'Disponible para primeras designaciones',  10),
+(DATE_SUB(NOW(), INTERVAL 65 DAY), DATE_SUB(NOW(), INTERVAL 30 DAY),  'Disponibilidad previa a la baja',         11),
+(DATE_SUB(NOW(), INTERVAL 65 DAY), DATE_SUB(NOW(), INTERVAL 30 DAY),  'Disponibilidad previa a la baja',         12);
 
 -- =========================================================================
 -- 5. NOMINAS (saldos exactos según los partidos finalizados con resultado)
