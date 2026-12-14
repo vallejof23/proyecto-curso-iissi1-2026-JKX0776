@@ -283,7 +283,7 @@ BEGIN
       AND p_fecha BETWEEN DATE(inicio) AND DATE(fin);
 
     -- Comprobamos si ya tiene un partido no suspendido asignado ese dia
-    SELECT COUNT(asignaciones.id) INTO v_partidos
+    SELECT COUNT(a.id) INTO v_partidos
     FROM Asignaciones a
     JOIN Partidos p ON a.partidoId = p.id
     WHERE a.arbitroId = p_arbitro_id
