@@ -4,19 +4,27 @@
 
 -- [1.1 NEGATIVO] Jornada <= 0 -> Debe fallar ('La jornada es obligatoria y debe ser mayor que 0.')
 INSERT INTO Partidos (categoria, competicion, genero, jornada, lugar, fecha, equipoLocal, equipoVisitante, suspendido, precio)
-VALUES ('Senior', 'A', 'Masculino', 0, 'Pabellón Test 1', DATE_ADD(NOW(), INTERVAL 20 DAY), 'CB Local', 'CB Visitante', FALSE, 40.00);
+VALUES ('Senior', 'A', 'Masculino', 0, 'Pabellón Test 1', '2030-05-10 10:00:00', 'CB Local', 'CB Visitante', FALSE, 40.00);
 
 -- [1.2 NEGATIVO] Lugar o equipo vacío -> Debe fallar ('El lugar, el equipo local y el equipo visitante son obligatorios.')
 INSERT INTO Partidos (categoria, competicion, genero, jornada, lugar, fecha, equipoLocal, equipoVisitante, suspendido, precio)
-VALUES ('Senior', 'A', 'Masculino', 20, '   ', DATE_ADD(NOW(), INTERVAL 20 DAY), 'CB Local', 'CB Visitante', FALSE, 40.00);
+VALUES ('Senior', 'A', 'Masculino', 20, '   ', '2030-05-10 10:00:00', 'CB Local', 'CB Visitante', FALSE, 40.00);
 
 -- [1.3 NEGATIVO] Mismo equipo local y visitante -> Debe fallar ('El equipo local y el equipo visitante no pueden ser el mismo.')
 INSERT INTO Partidos (categoria, competicion, genero, jornada, lugar, fecha, equipoLocal, equipoVisitante, suspendido, precio)
-VALUES ('Senior', 'A', 'Masculino', 20, 'Pabellón Test 1', DATE_ADD(NOW(), INTERVAL 20 DAY), 'CB Unicaja', '  cb unicaja ', FALSE, 40.00);
+VALUES ('Senior', 'A', 'Masculino', 20, 'Pabellón Test 1', '2030-05-10 10:00:00', 'CB Unicaja', '  cb unicaja ', FALSE, 40.00);
 
 -- [1.4 NEGATIVO] Precio negativo -> Debe fallar ('El precio del partido no puede ser negativo.')
 INSERT INTO Partidos (categoria, competicion, genero, jornada, lugar, fecha, equipoLocal, equipoVisitante, suspendido, precio)
-VALUES ('Senior', 'A', 'Masculino', 20, 'Pabellón Test 1', DATE_ADD(NOW(), INTERVAL 20 DAY), 'CB Local', 'CB Visitante', FALSE, -15.00);
+VALUES ('Senior', 'A', 'Masculino', 20, 'Pabellón Test 1', '2030-05-10 10:00:00', 'CB Local', 'CB Visitante', FALSE, -15.00);
+
+-- [1.5 POSITIVO] Partido válido -> Debe funcionar
+INSERT INTO Partidos (categoria, competicion, genero, jornada, lugar, fecha, equipoLocal, equipoVisitante, suspendido, precio)
+VALUES ('Senior', 'A', 'Masculino', 20, 'Pabellón Test 1', '2030-05-10 10:00:00', 'CB Local', 'CB Visitante', FALSE, 40.00);
+
+-- [1.6 NEGATIVO] Solapamiento en el mismo lugar (< 2h respecto a 1.5) -> Debe fallar
+INSERT INTO Partidos (categoria, competicion, genero, jornada, lugar, fecha, equipoLocal, equipoVisitante, suspendido, precio)
+VALUES ('Junior', 'B', 'Femenino', 20, 'Pabellón Test 1', '2030-05-10 11:00:00', 'CD Norte', 'CD Sur', FALSE, 30.00);
 
 
 -- =========================================================================
@@ -38,11 +46,19 @@ INSERT INTO Asignaciones (cargo, observaciones, arbitroId, partidoId) VALUES ('M
 -- Este 4º oficial de mesa debe fallar ('No se pueden asignar más de 3 oficiales de mesa en un mismo partido.'):
 INSERT INTO Asignaciones (cargo, observaciones, arbitroId, partidoId) VALUES ('Mesa', NULL, 8, 18);
 
--- [2.4 NEGATIVO] Sin disponibilidad registrada (árbitro 3 no está disponible en +4 días, fecha del Partido 16) -> Debe fallar
+-- [2.4 NEGATIVO] Solapamiento de árbitro (< 150 min respecto al Partido 14, donde arbitra el árbitro 1) -> Debe fallar
+SELECT fecha INTO @fecha_p14 FROM Partidos WHERE id = 14;
+INSERT INTO Partidos (categoria, competicion, genero, jornada, lugar, fecha, equipoLocal, equipoVisitante, suspendido, precio)
+VALUES ('Senior', 'B', 'Masculino', 21, 'Pabellón Test Solape', DATE_ADD(@fecha_p14, INTERVAL 120 MINUTE), 'CB Solape A', 'CB Solape B', FALSE, 35.00);
+SET @partido_solape = LAST_INSERT_ID();
+INSERT INTO Asignaciones (cargo, observaciones, arbitroId, partidoId)
+VALUES ('Principal', NULL, 1, @partido_solape);
+
+-- [2.5 NEGATIVO] Sin disponibilidad registrada (árbitro 3 no está disponible en +4 días, fecha del Partido 16) -> Debe fallar
 INSERT INTO Asignaciones (cargo, observaciones, arbitroId, partidoId)
 VALUES ('Mesa', NULL, 3, 16);
 
--- [2.5 POSITIVO] Árbitro activo (5), disponible, sin solapamientos y cargo libre (Mesa en Partido 16) -> Debe funcionar
+-- [2.6 POSITIVO] Árbitro activo (5), disponible, sin solapamientos y cargo libre (Mesa en Partido 16) -> Debe funcionar
 INSERT INTO Asignaciones (cargo, observaciones, arbitroId, partidoId)
 VALUES ('Mesa', 'Asignación de prueba válida', 5, 16);
 
