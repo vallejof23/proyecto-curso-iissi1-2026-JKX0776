@@ -217,8 +217,7 @@ DELIMITER ;
 
 
 
--- FUNCION 9: validar_dni
--- Comprueba que el DNI tenga 8 números y la letra de control correcta
+-- 9. Comprueba que el DNI tenga 8 números y la letra de control correcta
 DELIMITER //
 CREATE FUNCTION validar_dni(p_dni VARCHAR(255))
 RETURNS BOOLEAN
@@ -257,177 +256,150 @@ END //
 DELIMITER ;
 
 
+-- 10. Comprobar si un arbitro esta activo y disponible en una fecha concreta (RF.14 / RN.07 / RN.20)
 DELIMITER //
--- 10. Devuelve los arbitros activos disponibles en una determinada fecha
-CREATE FUNCTION arbitrosDisponiblesFecha(p_fecha DATE)
-RETURNS TEXT
+CREATE FUNCTION esta_arbitro_disponible(p_arbitro_id INT, p_fecha DATE)
+RETURNS BOOLEAN
 READS SQL DATA
 BEGIN
-    DECLARE resultado TEXT;
+    DECLARE v_activo BOOLEAN;
+    DECLARE v_indisponible INT;
+    DECLARE v_partidos INT;
 
-    SELECT GROUP_CONCAT(
-        CONCAT(a.nombreCompleto, ' (', a.ciudad, ' - ', a.telefono, ')')
-        ORDER BY a.nombreCompleto ASC
-        SEPARATOR '\n'
-    )
-    INTO resultado
+    -- Comprobamos si el arbitro existe y esta activo
+    SELECT u.activo INTO v_activo
     FROM Arbitros a
     JOIN Usuarios u ON a.usuarioId = u.id
-    WHERE u.activo = TRUE
-      AND NOT EXISTS (
-          SELECT 1
-          FROM Disponibilidades d
-          WHERE d.arbitroId = a.id
-            AND DATE(d.inicio) <= p_fecha
-            AND DATE(d.fin) >= p_fecha
-      );
+    WHERE a.id = p_arbitro_id;
 
-    RETURN IFNULL(resultado, 'No hay arbitros disponibles en esa fecha');
+    IF v_activo IS NULL OR v_activo = FALSE THEN
+        RETURN FALSE;
+    END IF;
+
+    -- Comprobamos si tiene alguna franja de indisponibilidad en esa fecha
+    SELECT COUNT(disponibilidades.id) INTO v_indisponible
+    FROM Disponibilidades
+    WHERE arbitroId = p_arbitro_id
+      AND p_fecha BETWEEN DATE(inicio) AND DATE(fin);
+
+    -- Comprobamos si ya tiene un partido no suspendido asignado ese dia
+    SELECT COUNT(asignaciones.id) INTO v_partidos
+    FROM Asignaciones a
+    JOIN Partidos p ON a.partidoId = p.id
+    WHERE a.arbitroId = p_arbitro_id
+      AND p.suspendido = FALSE
+      AND DATE(p.fecha) = p_fecha;
+
+    IF v_indisponible = 0 AND v_partidos = 0 THEN
+        RETURN TRUE;
+    ELSE
+        RETURN FALSE;
+    END IF;
 END //
 DELIMITER ;
 
 
-
--- 11. Devuelve la clasificacion por categoria, genero y competicion ordenada por victorias, puntos y promedio de puntos
+-- 11. Contar cuantas victorias tiene un equipo en partidos no suspendidos con resultado
 DELIMITER //
-CREATE FUNCTION clasificacionLiga(
-    p_categoria VARCHAR(50),
-    p_genero VARCHAR(50),
-    p_competicion VARCHAR(100)
-)
-RETURNS TEXT
+CREATE FUNCTION contar_victorias_equipo(p_equipo VARCHAR(255))
+RETURNS INT
 READS SQL DATA
 BEGIN
-    DECLARE resultado TEXT;
+    DECLARE v_local INT;
+    DECLARE v_visitante INT;
 
-    SELECT GROUP_CONCAT(
-        CONCAT(
-            equipo,
-            ' | PJ: ', partidosJugados,
-            ' | V: ', victorias,
-            ' | D: ', derrotas,
-            ' | Pts: ', puntos,
-            ' | Prom: ', promedioPuntos
-        )
-        ORDER BY victorias DESC, puntos DESC, promedioPuntos DESC, equipo ASC
-        SEPARATOR '\n'
-    )
-    INTO resultado
-    FROM (
-        SELECT 
-            equipo,
-            COUNT(*) AS partidosJugados,
-            SUM(puntosFavor > puntosContra) AS victorias,
-            SUM(puntosFavor < puntosContra) AS derrotas,
-            (SUM(puntosFavor > puntosContra) * 2 + SUM(puntosFavor < puntosContra)) AS puntos,
-            ROUND(AVG(puntosFavor), 2) AS promedioPuntos
-        FROM (
-            SELECT 
-                p.equipoLocal AS equipo,
-                r.puntosLocal AS puntosFavor,
-                r.puntosVisitante AS puntosContra
-            FROM Partidos p
-            JOIN Resultados r ON p.id = r.partidoId
-            WHERE p.suspendido = FALSE
-              AND p.categoria = p_categoria
-              AND p.genero = p_genero
-              AND p.competicion = p_competicion
-
-            UNION ALL
-
-            SELECT 
-                p.equipoVisitante AS equipo,
-                r.puntosVisitante AS puntosFavor,
-                r.puntosLocal AS puntosContra
-            FROM Partidos p
-            JOIN Resultados r ON p.id = r.partidoId
-            WHERE p.suspendido = FALSE
-              AND p.categoria = p_categoria
-              AND p.genero = p_genero
-              AND p.competicion = p_competicion
-        ) AS partidosEquipo
-        GROUP BY equipo
-    ) AS clasificacion;
-
-    RETURN IFNULL(resultado, 'No hay resultados para esa clasificacion');
-END //
-DELIMITER ;
-
-
--- 12. Devuelve la ficha tecnica completa de un partido concreto dado su id
-DELIMITER //
-CREATE FUNCTION fichaTecnicaPartido(p_partidoId INT)
-RETURNS TEXT
-READS SQL DATA
-BEGIN
-    DECLARE resultado TEXT;
-
-    SELECT CONCAT_WS('\n',
-        CONCAT('Partido #', p.id, ' | Jornada ', p.jornada, ' | ', p.fecha),
-        CONCAT(p.competicion, ' - ', p.categoria, ' (', p.genero, ')'),
-        CONCAT('Lugar: ', p.lugar),
-        CONCAT(
-            p.equipoLocal, ' vs ', p.equipoVisitante,
-            ' | Marcador: ',
-            IF(r.id IS NOT NULL, CONCAT(r.puntosLocal, ' - ', r.puntosVisitante), 'Sin resultado')
-        ),
-        CONCAT(
-            'Estado: ',
-            IF(p.suspendido = TRUE, 'Suspendido',
-                IF(r.id IS NOT NULL, 'Finalizado',
-                    IF(p.fecha < NOW(), 'Pendiente de resultado', 'Programado')
-                )
-            )
-        ),
-        CONCAT(
-            'Arbitros: ',
-            IFNULL(
-                GROUP_CONCAT(
-                    DISTINCT CONCAT(ar.nombreCompleto, ' (', a.cargo, ')')
-                    ORDER BY FIELD(a.cargo, 'Principal', 'Auxiliar', 'Mesa')
-                    SEPARATOR ', '
-                ),
-                'Sin asignar'
-            )
-        ),
-        CONCAT('Incidencias: ', COUNT(DISTINCT i.id))
-    )
-    INTO resultado
+    -- Contamos las victorias jugando como local
+    SELECT COUNT(p.id) INTO v_local
     FROM Partidos p
-    LEFT JOIN Resultados r ON p.id = r.partidoId
-    LEFT JOIN Asignaciones a ON p.id = a.partidoId
-    LEFT JOIN Arbitros ar ON a.arbitroId = ar.id
-    LEFT JOIN Incidencias i ON p.id = i.partidoId
-    WHERE p.id = p_partidoId
-    GROUP BY 
-        p.id, p.jornada, p.fecha, p.categoria, p.genero, p.competicion,
-        p.lugar, p.equipoLocal, p.equipoVisitante, p.suspendido,
-        r.id, r.puntosLocal, r.puntosVisitante;
+    JOIN Resultados r ON p.id = r.partidoId
+    WHERE p.suspendido = FALSE
+      AND p.equipoLocal = p_equipo
+      AND r.puntosLocal > r.puntosVisitante;
 
-    RETURN IFNULL(resultado, 'Partido no encontrado');
+    -- Contamos las victorias jugando como visitante
+    SELECT COUNT(p.id) INTO v_visitante
+    FROM Partidos p
+    JOIN Resultados r ON p.id = r.partidoId
+    WHERE p.suspendido = FALSE
+      AND p.equipoVisitante = p_equipo
+      AND r.puntosVisitante > r.puntosLocal;
+
+    RETURN v_local + v_visitante;
 END //
 DELIMITER ;
 
--- 13. Devuelve los cargos y datos de los arbitros asignados a un partido concreto dado su id
+
+-- 12. Obtener el estado actual de un partido concreto (RF.04 / RF.05 / RN.15)
 DELIMITER //
-CREATE FUNCTION cargosPartido(p_partidoId INT)
-RETURNS TEXT
+CREATE FUNCTION estado_partido(p_partido_id INT)
+RETURNS VARCHAR(50)
 READS SQL DATA
 BEGIN
-    DECLARE resultado TEXT;
+    DECLARE v_existe INT;
+    DECLARE v_suspendido BOOLEAN;
+    DECLARE v_fecha DATETIME;
+    DECLARE v_tiene_resultado INT;
 
-    SELECT GROUP_CONCAT(
-        CONCAT(a.cargo, ': ', ar.nombreCompleto, ' (', ar.telefono, ')')
-        ORDER BY FIELD(a.cargo, 'Principal', 'Auxiliar', 'Mesa'), ar.nombreCompleto ASC
-        SEPARATOR '\n'
-    )
-    INTO resultado
+    -- Primero comprobamos si el partido existe
+    SELECT COUNT(partidos.id) INTO v_existe
+    FROM Partidos
+    WHERE id = p_partido_id;
+
+    IF v_existe = 0 THEN
+        RETURN 'Partido no encontrado';
+    END IF;
+
+    -- Obtenemos si esta suspendido y su fecha
+    SELECT suspendido, fecha INTO v_suspendido, v_fecha
+    FROM Partidos
+    WHERE id = p_partido_id;
+
+    IF v_suspendido = TRUE THEN
+        RETURN 'Suspendido';
+    END IF;
+
+    -- Comprobamos si ya tiene resultado registrado
+    SELECT COUNT(resultados.id) INTO v_tiene_resultado
+    FROM Resultados
+    WHERE partidoId = p_partido_id;
+
+    IF v_tiene_resultado > 0 THEN
+        RETURN 'Finalizado';
+    ELSEIF v_fecha < NOW() THEN
+        RETURN 'Pendiente de resultado';
+    ELSE
+        RETURN 'Programado';
+    END IF;
+END //
+DELIMITER ;
+
+
+-- 13. Obtener el nombre del arbitro principal asignado a un partido concreto (RF.05 / RN.09)
+DELIMITER //
+CREATE FUNCTION obtener_arbitro_principal(p_partido_id INT)
+RETURNS VARCHAR(255)
+READS SQL DATA
+BEGIN
+    DECLARE v_existe INT;
+    DECLARE v_nombre VARCHAR(255);
+
+    -- Comprobamos si el partido tiene arbitro principal designado
+    SELECT COUNT(asignaciones.id) INTO v_existe
+    FROM Asignaciones
+    WHERE partidoId = p_partido_id
+      AND cargo = 'Principal';
+
+    IF v_existe = 0 THEN
+        RETURN 'Sin asignar';
+    END IF;
+
+    -- Obtenemos el nombre completo del arbitro principal
+    SELECT ar.nombreCompleto INTO v_nombre
     FROM Asignaciones a
     JOIN Arbitros ar ON a.arbitroId = ar.id
-    WHERE a.partidoId = p_partidoId;
+    WHERE a.partidoId = p_partido_id
+      AND a.cargo = 'Principal';
 
-    RETURN IFNULL(resultado, 'Este partido no tiene arbitros asignados');
+    RETURN v_nombre;
 END //
-
 DELIMITER ;
-
