@@ -381,3 +381,67 @@ BEGIN
     RETURN v_nombre;
 END //
 DELIMITER ;
+
+
+
+
+-- 1. calcular_salario_arbitro(arbitro_id)
+-- Esperado: 225.00 (Carlos Mendoza) y 0.00 (Marta Jiménez)
+SELECT calcular_salario_arbitro(1) AS salario_carlos,
+       calcular_salario_arbitro(10) AS salario_marta;
+
+-- 2. contar_partidos_arbitro(arbitro_id)
+-- Esperado: 11 (partidos no suspendidos del árbitro 1; excluye el partido 19)
+SELECT contar_partidos_arbitro(1) AS partidos_activos_carlos;
+
+-- 3. es_arbitro_activo(arbitro_id)
+-- Esperado: 1 (TRUE, árbitro 1 activo) y 0 (FALSE, árbitro 11 dado de baja)
+SELECT es_arbitro_activo(1) AS carlos_activo,
+       es_arbitro_activo(11) AS antonio_activo;
+
+-- 4. equipo_arbitral_completo(partido_id)
+-- Esperado: 1 (TRUE, partido 14 completo) y 0 (FALSE, partido 17 sin auxiliar)
+SELECT equipo_arbitral_completo(14) AS partido14_completo,
+       equipo_arbitral_completo(17) AS partido17_completo;
+
+-- 5. partido_tiene_resultado(partido_id)
+-- Esperado: 1 (TRUE, partido 1 con marcador) y 0 (FALSE, partido 11 pendiente)
+SELECT partido_tiene_resultado(1) AS partido1_con_resultado,
+       partido_tiene_resultado(11) AS partido11_con_resultado;
+
+-- 6. ganador_partido(partido_id)
+-- Esperado: 'CB Unicaja' (ganó 84-79 en partido 1) y 'Sin resultado' (partido 11)
+SELECT ganador_partido(1) AS ganador_partido1,
+       ganador_partido(11) AS ganador_partido11;
+
+-- 7. total_unidades_pedidas(arbitro_id)
+-- Esperado: 4 (2 camisetas + 2 silbatos del árbitro 1) y 0 (árbitro 5 sin pedidos)
+SELECT total_unidades_pedidas(1) AS unidades_carlos,
+       total_unidades_pedidas(5) AS unidades_miguel;
+
+-- 8. es_arbitro_polivalente(arbitro_id)
+-- Esperado: 1 (TRUE, árbitro 1 tiene los 3 cargos) y 0 (FALSE, árbitro 3 nunca fue Mesa)
+SELECT es_arbitro_polivalente(1) AS carlos_polivalente,
+       es_arbitro_polivalente(3) AS javier_polivalente;
+
+-- 9. esta_arbitro_disponible(arbitro_id, fecha)
+-- Esperado: 1 (TRUE, árbitro 5 disponible y libre) y 0 (FALSE, árbitro 3 sin disponibilidad en +4 días)
+SELECT esta_arbitro_disponible(5, DATE_ADD(CURDATE(), INTERVAL 5 DAY)) AS miguel_disponible,
+       esta_arbitro_disponible(3, DATE_ADD(CURDATE(), INTERVAL 4 DAY)) AS javier_disponible;
+
+-- 10. contar_victorias_equipo(nombre_equipo)
+-- Esperado: 5 (victorias de CB Unicaja en partidos 1, 3, 5, 7 y 10)
+SELECT contar_victorias_equipo('CB Unicaja') AS victorias_unicaja;
+
+-- 11. estado_partido(partido_id)
+-- Esperado: 'Finalizado', 'Suspendido', 'Pendiente de resultado', 'Programado' y 'Partido no encontrado'
+SELECT estado_partido(1)   AS estado_p1,
+       estado_partido(6)   AS estado_p6,
+       estado_partido(11)  AS estado_p11,
+       estado_partido(14)  AS estado_p14,
+       estado_partido(999) AS estado_inexistente;
+
+-- 12. obtener_arbitro_principal(partido_id)
+-- Esperado: 'Javier Morales López' (partido 1) y 'Sin asignar' (partido 18)
+SELECT obtener_arbitro_principal(1)  AS principal_p1,
+       obtener_arbitro_principal(18) AS principal_p18;
