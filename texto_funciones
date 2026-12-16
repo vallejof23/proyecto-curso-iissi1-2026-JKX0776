@@ -1,0 +1,292 @@
+Te adjuntamos las funciones, cada una con el requisito al que pertenece.
+-- =========================================================================
+-- ELIMINACIÓN DE FUNCIONES
+-- =========================================================================
+DROP FUNCTION IF EXISTS calcular_salario_arbitro;
+DROP FUNCTION IF EXISTS contar_partidos_arbitro;
+DROP FUNCTION IF EXISTS es_arbitro_activo;
+DROP FUNCTION IF EXISTS equipo_arbitral_completo;
+DROP FUNCTION IF EXISTS partido_tiene_resultado;
+DROP FUNCTION IF EXISTS ganador_partido;
+DROP FUNCTION IF EXISTS total_unidades_pedidas;
+DROP FUNCTION IF EXISTS es_arbitro_polivalente;
+DROP FUNCTION IF EXISTS esta_arbitro_disponible;
+DROP FUNCTION IF EXISTS contar_victorias_equipo;
+DROP FUNCTION IF EXISTS estado_partido;
+DROP FUNCTION IF EXISTS obtener_arbitro_principal;
+
+
+-- -------------------------------------------------------------------------
+-- FUNCIÓN 1: calcular_salario_arbitro
+-- Requisitos / Reglas: R.F.11, R.F.12, R.I.06, R.N.11, R.N.12, R.N.15
+-- Descripción: Calcula el salario acumulado de un árbitro sumando el precio
+--              de los partidos no suspendidos con resultado.
+-- -------------------------------------------------------------------------
+DELIMITER //
+CREATE FUNCTION calcular_salario_arbitro(p_arbitro_id INT)
+RETURNS DECIMAL(10,2)
+READS SQL DATA
+BEGIN
+    DECLARE v_salario DECIMAL(10,2);
+
+    SELECT SUM(p.precio) INTO v_salario
+    FROM Asignaciones a
+    JOIN Partidos p ON a.partidoId = p.id
+    JOIN Resultados r ON p.id = r.partidoId
+    WHERE a.arbitroId = p_arbitro_id
+      AND p.suspendido = FALSE;
+
+    IF v_salario IS NULL THEN
+        SET v_salario = 0.00;
+    END IF;
+
+    RETURN v_salario;
+END //
+DELIMITER ;
+
+
+-- -------------------------------------------------------------------------
+-- FUNCIÓN 2: contar_partidos_arbitro
+-- Requisitos / Reglas: R.F.07, R.I.04, R.N.15
+-- Descripción: Cuenta cuántos partidos no suspendidos tiene asignados un árbitro.
+-- -------------------------------------------------------------------------
+DELIMITER //
+CREATE FUNCTION contar_partidos_arbitro(p_arbitro_id INT)
+RETURNS INT
+READS SQL DATA
+BEGIN
+    DECLARE v_total INT;
+
+    SELECT COUNT(*) INTO v_total
+    FROM Asignaciones a
+    JOIN Partidos p ON a.partidoId = p.id
+    WHERE a.arbitroId = p_arbitro_id
+      AND p.suspendido = FALSE;
+
+    RETURN v_total;
+END //
+DELIMITER ;
+
+
+-- -------------------------------------------------------------------------
+-- FUNCIÓN 3: es_arbitro_activo
+-- Requisitos / Reglas: R.F.03, R.F.09, R.N.14, R.N.20
+-- Descripción: Comprueba si un árbitro está activo o dado de baja.
+-- -------------------------------------------------------------------------
+DELIMITER //
+CREATE FUNCTION es_arbitro_activo(p_arbitro_id INT)
+RETURNS BOOLEAN
+READS SQL DATA
+BEGIN
+    DECLARE v_activo BOOLEAN;
+
+    SELECT u.activo INTO v_activo
+    FROM Arbitros a
+    JOIN Usuarios u ON a.usuarioId = u.id
+    WHERE a.id = p_arbitro_id;
+
+    IF v_activo IS NULL THEN
+        RETURN FALSE;
+    END IF;
+
+    RETURN v_activo;
+END //
+DELIMITER ;
+
+
+-- -------------------------------------------------------------------------
+-- FUNCIÓN 4: equipo_arbitral_completo
+-- Requisitos / Reglas: R.F.02, R.N.06
+-- Descripción: Indica si un partido tiene cubiertos Principal, Auxiliar y al menos un Mesa.
+-- -------------------------------------------------------------------------
+DELIMITER //
+CREATE FUNCTION equipo_arbitral_completo(p_partido_id INT)
+RETURNS BOOLEAN
+READS SQL DATA
+BEGIN
+    DECLARE v_principal INT;
+    DECLARE v_auxiliar INT;
+    DECLARE v_mesa INT;
+
+    SELECT COUNT(*) INTO v_principal
+    FROM Asignaciones
+    WHERE partidoId = p_partido_id AND cargo = 'Principal';
+
+    SELECT COUNT(*) INTO v_auxiliar
+    FROM Asignaciones
+    WHERE partidoId = p_partido_id AND cargo = 'Auxiliar';
+
+    SELECT COUNT(*) INTO v_mesa
+    FROM Asignaciones
+    WHERE partidoId = p_partido_id AND cargo = 'Mesa';
+
+    IF v_principal = 1 AND v_auxiliar = 1 AND v_mesa >= 1 THEN
+        RETURN TRUE;
+    ELSE
+        RETURN FALSE;
+    END IF;
+END //
+DELIMITER ;
+
+
+-- -------------------------------------------------------------------------
+-- FUNCIÓN 5: partido_tiene_resultado
+-- Requisitos / Reglas: R.F.05, R.I.08, R.N.09, R.N.16, R.N.17, R.N.18
+-- Descripción: Comprueba si un partido ya tiene resultado registrado.
+-- -------------------------------------------------------------------------
+DELIMITER //
+CREATE FUNCTION partido_tiene_resultado(p_partido_id INT)
+RETURNS BOOLEAN
+READS SQL DATA
+BEGIN
+    DECLARE v_existe INT;
+
+    SELECT COUNT(*) INTO v_existe
+    FROM Resultados
+    WHERE partidoId = p_partido_id;
+
+    IF v_existe > 0 THEN
+        RETURN TRUE;
+    ELSE
+        RETURN FALSE;
+    END IF;
+END //
+DELIMITER ;
+
+
+-- -------------------------------------------------------------------------
+-- FUNCIÓN 6: ganador_partido
+-- Requisitos / Reglas: R.F.04, R.I.03, R.I.08
+-- Descripción: Devuelve el nombre del equipo ganador de un partido (o 'Sin resultado' / 'Empate').
+-- -------------------------------------------------------------------------
+DELIMITER //
+CREATE FUNCTION ganador_partido(p_partido_id INT)
+RETURNS VARCHAR(255)
+READS SQL DATA
+BEGIN
+    DECLARE v_existe INT;
+    DECLARE v_puntos_local INT;
+    DECLARE v_puntos_visitante INT;
+    DECLARE v_local VARCHAR(255);
+    DECLARE v_visitante VARCHAR(255);
+
+    SELECT COUNT(*) INTO v_existe
+    FROM Resultados
+    WHERE partidoId = p_partido_id;
+
+    IF v_existe = 0 THEN
+        RETURN 'Sin resultado';
+    END IF;
+
+    SELECT r.puntosLocal, r.puntosVisitante, p.equipoLocal, p.equipoVisitante
+    INTO v_puntos_local, v_puntos_visitante, v_local, v_visitante
+    FROM Resultados r
+    JOIN Partidos p ON r.partidoId = p.id
+    WHERE p.id = p_partido_id;
+
+    IF v_puntos_local > v_puntos_visitante THEN
+        RETURN v_local;
+    ELSEIF v_puntos_visitante > v_puntos_local THEN
+        RETURN v_visitante;
+    ELSE
+        RETURN 'Empate';
+    END IF;
+END //
+DELIMITER ;
+
+
+-- -------------------------------------------------------------------------
+-- FUNCIÓN 7: total_unidades_pedidas
+-- Requisitos / Reglas: R.F.15, R.N.22
+-- Descripción: Calcula el total de unidades de ropa o material solicitadas por un árbitro.
+-- -------------------------------------------------------------------------
+DELIMITER //
+CREATE FUNCTION total_unidades_pedidas(p_arbitro_id INT)
+RETURNS INT
+READS SQL DATA
+BEGIN
+    DECLARE v_total INT;
+
+    SELECT SUM(unidades) INTO v_total
+    FROM Pedidos
+    WHERE arbitroId = p_arbitro_id;
+
+    IF v_total IS NULL THEN
+        SET v_total = 0;
+    END IF;
+
+    RETURN v_total;
+END //
+DELIMITER ;
+
+
+-- -------------------------------------------------------------------------
+-- FUNCIÓN 8: es_arbitro_polivalente
+-- Requisitos / Reglas: R.F.09, R.N.06
+-- Descripción: Comprueba si un árbitro ha sido designado en los 3 cargos (Principal, Auxiliar y Mesa).
+-- -------------------------------------------------------------------------
+DELIMITER //
+CREATE FUNCTION es_arbitro_polivalente(p_arbitro_id INT)
+RETURNS BOOLEAN
+READS SQL DATA
+BEGIN
+    DECLARE v_principal INT;
+    DECLARE v_auxiliar INT;
+    DECLARE v_mesa INT;
+
+    SELECT COUNT(*) INTO v_principal
+    FROM Asignaciones
+    WHERE arbitroId = p_arbitro_id AND cargo = 'Principal';
+
+    SELECT COUNT(*) INTO v_auxiliar
+    FROM Asignaciones
+    WHERE arbitroId = p_arbitro_id AND cargo = 'Auxiliar';
+
+    SELECT COUNT(*) INTO v_mesa
+    FROM Asignaciones
+    WHERE arbitroId = p_arbitro_id AND cargo = 'Mesa';
+
+    IF v_principal > 0 AND v_auxiliar > 0 AND v_mesa > 0 THEN
+        RETURN TRUE;
+    ELSE
+        RETURN FALSE;
+    END IF;
+END //
+DELIMITER ;
+
+
+-- -------------------------------------------------------------------------
+-- FUNCIÓN 9: esta_arbitro_disponible
+-- Requisitos / Reglas: R.F.03, R.F.14, R.I.09, R.N.07, R.N.20
+-- Descripción: Comprueba si un árbitro está activo, tiene disponibilidad registrada
+--              y no tiene partidos asignados en una fecha concreta.
+-- -------------------------------------------------------------------------
+DELIMITER //
+CREATE FUNCTION esta_arbitro_disponible(p_arbitro_id INT, p_fecha DATE)
+RETURNS BOOLEAN
+READS SQL DATA
+BEGIN
+    DECLARE v_activo BOOLEAN;
+    DECLARE v_disponible INT;
+    DECLARE v_partidos INT;
+
+    SELECT u.activo INTO v_activo
+    FROM Arbitros a
+    JOIN Usuarios u ON a.usuarioId = u.id
+    WHERE a.id = p_arbitro_id;
+
+    IF v_activo IS NULL OR v_activo = FALSE THEN
+        RETURN FALSE;
+    END IF;
+
+    SELECT COUNT(*) INTO v_disponible
+    FROM Disponibilidades
+    WHERE arbitroId = p_arbitro_id
+      AND p_fecha BETWEEN DATE(inicio) AND DATE(fin);
+
+    SELECT COUNT(*) INTO v_partidos
+    FROM Asignaciones a
+    JOIN Partidos p ON a.partidoId = p.id
+    WHERE a.arbitroId = p_arbitro_id
+      AND p.suspendido = FALSE
+      AND
