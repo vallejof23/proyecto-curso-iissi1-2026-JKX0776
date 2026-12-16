@@ -1,0 +1,441 @@
+Te adjuntamos las consultas corregidas con el requisito al que pertenece.
+-- =========================================================================
+-- BLOQUE 1: PARTIDOS Y DESIGNACIONES
+-- =========================================================================
+
+-- -------------------------------------------------------------------------
+-- CONSULTA 1
+-- Requisito funcional: R.F.03, R.F.08, R.F.14
+-- Descripción: Muestra los árbitros activos con disponibilidad registrada en la próxima semana.
+-- -------------------------------------------------------------------------
+SELECT 
+    a.id,
+    a.nombreCompleto,
+    a.ciudad,
+    a.telefono,
+    u.email,
+    d.inicio AS disponibleDesde,
+    d.fin AS disponibleHasta,
+    d.observaciones
+FROM Arbitros a
+JOIN Usuarios u ON a.usuarioId = u.id
+JOIN Disponibilidades d ON d.arbitroId = a.id
+WHERE u.activo = TRUE
+  AND d.inicio < DATE_ADD(NOW(), INTERVAL 7 DAY)
+  AND d.fin > NOW()
+ORDER BY a.nombreCompleto ASC, d.inicio ASC;
+
+
+-- -------------------------------------------------------------------------
+-- CONSULTA 2
+-- Requisito funcional: R.F.02
+-- Descripción: Muestra los partidos no suspendidos a los que les falta algún cargo obligatorio.
+-- -------------------------------------------------------------------------
+SELECT 
+    p.id,
+    p.fecha,
+    p.lugar,
+    p.categoria,
+    p.equipoLocal,
+    p.equipoVisitante,
+    COUNT(a.id) AS arbitrosAsignados,
+    SUM(a.cargo = 'Principal') AS tienePrincipal,
+    SUM(a.cargo = 'Auxiliar') AS tieneAuxiliar,
+    SUM(a.cargo = 'Mesa') AS totalMesas
+FROM Partidos p
+LEFT JOIN Asignaciones a ON p.id = a.partidoId
+WHERE p.suspendido = FALSE
+GROUP BY p.id, p.fecha, p.lugar, p.categoria, p.equipoLocal, p.equipoVisitante
+HAVING COUNT(DISTINCT a.cargo) < 3
+ORDER BY p.fecha ASC;
+
+
+-- -------------------------------------------------------------------------
+-- CONSULTA 3
+-- Requisito funcional: R.F.05
+-- Descripción: Muestra los partidos ya disputados y no suspendidos que siguen sin resultado.
+-- -------------------------------------------------------------------------
+SELECT 
+    p.id,
+    p.fecha,
+    p.categoria,
+    p.lugar,
+    p.equipoLocal,
+    p.equipoVisitante,
+    ar.nombreCompleto AS arbitroPrincipal,
+    ar.telefono,
+    u.email
+FROM Partidos p
+LEFT JOIN Resultados r ON p.id = r.partidoId
+LEFT JOIN Asignaciones a ON p.id = a.partidoId AND a.cargo = 'Principal'
+LEFT JOIN Arbitros ar ON a.arbitroId = ar.id
+LEFT JOIN Usuarios u ON ar.usuarioId = u.id
+WHERE p.suspendido = FALSE
+  AND p.fecha < NOW()
+  AND r.id IS NULL
+ORDER BY p.fecha ASC;
+
+
+-- -------------------------------------------------------------------------
+-- CONSULTA 4
+-- Requisito funcional: R.F.04
+-- Descripción: Muestra el historial de partidos suspendidos junto con sus árbitros asignados.
+-- -------------------------------------------------------------------------
+SELECT 
+    p.id,
+    p.jornada,
+    p.fecha,
+    p.categoria,
+    p.competicion,
+    p.lugar,
+    p.equipoLocal,
+    p.equipoVisitante,
+    GROUP_CONCAT(CONCAT(ar.nombreCompleto, ' (', a.cargo, ')') SEPARATOR ', ') AS arbitrosAsignados
+FROM Partidos p
+LEFT JOIN Asignaciones a ON p.id = a.partidoId
+LEFT JOIN Arbitros ar ON a.arbitroId = ar.id
+WHERE p.suspendido = TRUE
+GROUP BY p.id, p.jornada, p.fecha, p.categoria, p.competicion, p.lugar, p.equipoLocal, p.equipoVisitante
+ORDER BY p.fecha ASC;
+
+
+-- -------------------------------------------------------------------------
+-- CONSULTA 5
+-- Requisito funcional: R.F.01
+-- Descripción: Muestra el historial completo de partidos jugados y programados de un club concreto.
+-- -------------------------------------------------------------------------
+SELECT 
+    p.id,
+    p.jornada,
+    p.fecha,
+    p.categoria,
+    p.competicion,
+    p.lugar,
+    p.equipoLocal,
+    p.equipoVisitante,
+    r.puntosLocal,
+    r.puntosVisitante,
+    IF(p.suspendido = TRUE, 'Suspendido',
+        IF(r.id IS NOT NULL, 'Finalizado',
+            IF(p.fecha < NOW(), 'Pendiente de resultado', 'Programado')
+        )
+    ) AS estado
+FROM Partidos p
+LEFT JOIN Resultados r ON p.id = r.partidoId
+WHERE p.equipoLocal = 'CB Unicaja' OR p.equipoVisitante = 'CB Unicaja'
+ORDER BY p.fecha DESC;
+
+
+-- =========================================================================
+-- BLOQUE 2: PLANTILLA ARBITRAL Y ACTIVIDAD
+-- =========================================================================
+
+-- -------------------------------------------------------------------------
+-- CONSULTA 6
+-- Requisito funcional: R.F.07
+-- Descripción: Muestra los árbitros con más partidos no suspendidos entre la última y la próxima semana.
+-- -------------------------------------------------------------------------
+SELECT 
+    ar.id,
+    ar.nombreCompleto,
+    COUNT(p.id) AS totalPartidos,
+    SUM(p.fecha < NOW()) AS ultimaSemana,
+    SUM(p.fecha >= NOW()) AS proximaSemana
+FROM Arbitros ar
+JOIN Asignaciones a ON ar.id = a.arbitroId
+JOIN Partidos p ON a.partidoId = p.id
+WHERE p.suspendido = FALSE
+  AND p.fecha BETWEEN DATE_SUB(NOW(), INTERVAL 7 DAY) AND DATE_ADD(NOW(), INTERVAL 7 DAY)
+GROUP BY ar.id, ar.nombreCompleto
+ORDER BY totalPartidos DESC, ar.nombreCompleto ASC;
+
+
+-- -------------------------------------------------------------------------
+-- CONSULTA 7
+-- Requisito funcional: R.F.07, R.F.09
+-- Descripción: Muestra el desglose de partidos no suspendidos de cada árbitro separado por cargo.
+-- -------------------------------------------------------------------------
+SELECT 
+    ar.id,
+    ar.nombreCompleto,
+    COUNT(p.id) AS totalPartidos,
+    SUM(p.id IS NOT NULL AND a.cargo = 'Principal') AS comoPrincipal,
+    SUM(p.id IS NOT NULL AND a.cargo = 'Auxiliar') AS comoAuxiliar,
+    SUM(p.id IS NOT NULL AND a.cargo = 'Mesa') AS comoMesa
+FROM Arbitros ar
+LEFT JOIN Asignaciones a ON ar.id = a.arbitroId
+LEFT JOIN Partidos p ON a.partidoId = p.id AND p.suspendido = FALSE
+GROUP BY ar.id, ar.nombreCompleto
+ORDER BY totalPartidos DESC, ar.nombreCompleto ASC;
+
+
+-- -------------------------------------------------------------------------
+-- CONSULTA 8
+-- Requisito funcional: RF.11
+-- Descripción: Muestra el registro de árbitros dados de baja junto con sus datos, histórico y saldo.
+-- -------------------------------------------------------------------------
+SELECT 
+    ar.id,
+    ar.nombreCompleto,
+    ar.dni,
+    ar.ciudad,
+    ar.telefono,
+    u.email,
+    COUNT(p.id) AS partidosArbitrados,
+    n.saldo AS saldoAcumulado
+FROM Arbitros ar
+JOIN Usuarios u ON ar.usuarioId = u.id
+LEFT JOIN Nominas n ON ar.id = n.arbitroId
+LEFT JOIN Asignaciones a ON ar.id = a.arbitroId
+LEFT JOIN Partidos p ON a.partidoId = p.id AND p.suspendido = FALSE
+WHERE u.activo = FALSE
+GROUP BY ar.id, ar.nombreCompleto, ar.dni, ar.ciudad, ar.telefono, u.email, n.saldo
+ORDER BY ar.nombreCompleto ASC;
+
+
+-- -------------------------------------------------------------------------
+-- CONSULTA 9
+-- Requisito funcional: RF.09
+-- Descripción: Muestra las parejas arbitrales (Principal y Auxiliar) que más veces han coincidido sin incidencias.
+-- -------------------------------------------------------------------------
+SELECT 
+    ar1.nombreCompleto AS arbitro1,
+    ar2.nombreCompleto AS arbitro2,
+    COUNT(p.id) AS partidosJuntosSinIncidencias
+FROM Asignaciones a1
+JOIN Asignaciones a2 ON a1.partidoId = a2.partidoId AND a1.arbitroId < a2.arbitroId
+JOIN Partidos p ON a1.partidoId = p.id
+JOIN Arbitros ar1 ON a1.arbitroId = ar1.id
+JOIN Arbitros ar2 ON a2.arbitroId = ar2.id
+LEFT JOIN Incidencias i ON p.id = i.partidoId
+WHERE p.suspendido = FALSE
+  AND p.fecha < NOW()
+  AND a1.cargo IN ('Principal', 'Auxiliar')
+  AND a2.cargo IN ('Principal', 'Auxiliar')
+  AND i.id IS NULL
+GROUP BY ar1.id, ar1.nombreCompleto, ar2.id, ar2.nombreCompleto
+ORDER BY partidosJuntosSinIncidencias DESC, ar1.nombreCompleto ASC;
+
+
+-- -------------------------------------------------------------------------
+-- CONSULTA 10
+-- Requisito funcional: RF.08
+-- Descripción: Muestra la distribución geográfica de los árbitros por ciudad (activos y dados de baja).
+-- -------------------------------------------------------------------------
+SELECT 
+    a.ciudad,
+    COUNT(a.id) AS totalArbitros,
+    SUM(u.activo = TRUE) AS activos,
+    SUM(u.activo = FALSE) AS deBaja
+FROM Arbitros a
+JOIN Usuarios u ON a.usuarioId = u.id
+GROUP BY a.ciudad
+ORDER BY activos DESC, totalArbitros DESC, a.ciudad ASC;
+
+
+-- -------------------------------------------------------------------------
+-- CONSULTA 11
+-- Requisito funcional: RF.09
+-- Descripción: Muestra los árbitros que han participado en partidos ya disputados de las 5 categorías.
+-- -------------------------------------------------------------------------
+SELECT 
+    ar.id,
+    ar.nombreCompleto,
+    COUNT(DISTINCT p.categoria) AS categoriasPitadas,
+    COUNT(p.id) AS totalPartidosDisputados
+FROM Arbitros ar
+JOIN Asignaciones a ON ar.id = a.arbitroId
+JOIN Partidos p ON a.partidoId = p.id
+WHERE p.suspendido = FALSE
+  AND p.fecha < NOW()
+GROUP BY ar.id, ar.nombreCompleto
+HAVING COUNT(DISTINCT p.categoria) = 5
+ORDER BY totalPartidosDisputados DESC, ar.nombreCompleto ASC;
+
+
+-- -------------------------------------------------------------------------
+-- CONSULTA 12
+-- Requisito funcional: R.F.01, R.F.07
+-- Descripción: Muestra el desglose de partidos disputados de cada árbitro por categoría.
+-- -------------------------------------------------------------------------
+SELECT 
+    ar.id,
+    ar.nombreCompleto,
+    COUNT(p.id) AS totalDisputados,
+    SUM(p.id IS NOT NULL AND p.categoria = 'Senior') AS senior,
+    SUM(p.id IS NOT NULL AND p.categoria = 'Junior') AS junior,
+    SUM(p.id IS NOT NULL AND p.categoria = 'Cadete') AS cadete,
+    SUM(p.id IS NOT NULL AND p.categoria = 'Infantil') AS infantil,
+    SUM(p.id IS NOT NULL AND p.categoria = 'Mini') AS mini
+FROM Arbitros ar
+LEFT JOIN Asignaciones a ON ar.id = a.arbitroId
+LEFT JOIN Partidos p ON a.partidoId = p.id AND p.suspendido = FALSE AND p.fecha < NOW()
+GROUP BY ar.id, ar.nombreCompleto
+ORDER BY totalDisputados DESC, ar.nombreCompleto ASC;
+
+
+-- -------------------------------------------------------------------------
+-- CONSULTA 13
+-- Requisito funcional: R.F.07
+-- Descripción: Muestra los árbitros activos que llevan más de un mes sin arbitrar (o que nunca han arbitrado).
+-- -------------------------------------------------------------------------
+SELECT 
+    ar.id,
+    ar.nombreCompleto,
+    ar.ciudad,
+    ar.telefono,
+    u.email,
+    COUNT(p.id) AS totalPartidosDisputados,
+    MAX(p.fecha) AS ultimoPartido,
+    DATEDIFF(NOW(), MAX(p.fecha)) AS diasSinPitar
+FROM Arbitros ar
+JOIN Usuarios u ON ar.usuarioId = u.id
+LEFT JOIN Asignaciones a ON ar.id = a.arbitroId
+LEFT JOIN Partidos p ON a.partidoId = p.id AND p.suspendido = FALSE AND p.fecha < NOW()
+WHERE u.activo = TRUE
+GROUP BY ar.id, ar.nombreCompleto, ar.ciudad, ar.telefono, u.email
+HAVING MAX(p.fecha) IS NULL OR MAX(p.fecha) < DATE_SUB(NOW(), INTERVAL 1 MONTH)
+ORDER BY ultimoPartido ASC, ar.nombreCompleto ASC;
+
+
+-- =========================================================================
+-- BLOQUE 3: INCIDENCIAS
+-- =========================================================================
+
+-- -------------------------------------------------------------------------
+-- CONSULTA 14
+-- Requisito funcional: R.F.06
+-- Descripción: Muestra todas las incidencias de la más reciente a la más antigua con los datos del partido.
+-- -------------------------------------------------------------------------
+SELECT 
+    i.*,
+    p.jornada,
+    p.fecha AS fechaPartido,
+    p.categoria,
+    p.competicion,
+    p.lugar,
+    p.equipoLocal,
+    p.equipoVisitante,
+    ar.nombreCompleto AS arbitroPrincipal
+FROM Incidencias i
+JOIN Partidos p ON i.partidoId = p.id
+LEFT JOIN Asignaciones a ON p.id = a.partidoId AND a.cargo = 'Principal'
+LEFT JOIN Arbitros ar ON a.arbitroId = ar.id
+ORDER BY p.fecha DESC, i.id DESC;
+
+
+-- -------------------------------------------------------------------------
+-- CONSULTA 15
+-- Requisito funcional: R.F.06
+-- Descripción: Muestra el resumen de incidencias por categoría y el porcentaje de partidos afectados.
+-- -------------------------------------------------------------------------
+SELECT 
+    p.categoria,
+    COUNT(DISTINCT p.id) AS partidosDisputados,
+    COUNT(DISTINCT i.partidoId) AS partidosConIncidencias,
+    COUNT(i.id) AS totalIncidencias,
+    ROUND((COUNT(DISTINCT i.partidoId) / COUNT(DISTINCT p.id)) * 100, 2) AS porcentajePartidosAfectados
+FROM Partidos p
+LEFT JOIN Incidencias i ON p.id = i.partidoId
+WHERE p.suspendido = FALSE AND p.fecha < NOW()
+GROUP BY p.categoria
+ORDER BY totalIncidencias DESC, porcentajePartidosAfectados DESC, p.categoria ASC;
+
+
+-- -------------------------------------------------------------------------
+-- CONSULTA 16
+-- Requisito funcional: R.F.06
+-- Descripción: Muestra los árbitros con más incidencias registradas en sus partidos (y cuántas como Principal).
+-- -------------------------------------------------------------------------
+SELECT 
+    ar.id,
+    ar.nombreCompleto,
+    COUNT(DISTINCT i.partidoId) AS partidosConIncidencias,
+    COUNT(i.id) AS totalIncidencias,
+    SUM(i.id IS NOT NULL AND a.cargo = 'Principal') AS incidenciasComoPrincipal
+FROM Arbitros ar
+LEFT JOIN Asignaciones a ON ar.id = a.arbitroId
+LEFT JOIN Incidencias i ON a.partidoId = i.partidoId
+GROUP BY ar.id, ar.nombreCompleto
+ORDER BY totalIncidencias DESC, partidosConIncidencias DESC, ar.nombreCompleto ASC;
+
+
+-- =========================================================================
+-- BLOQUE 4: NÓMINAS Y PEDIDOS
+-- =========================================================================
+
+-- -------------------------------------------------------------------------
+-- CONSULTA 17
+-- Requisito funcional: R.F.11, R.F.12
+-- Descripción: Muestra el saldo acumulado en nómina de cada árbitro, partidos disputados y media cobrada.
+-- -------------------------------------------------------------------------
+SELECT 
+    ar.id,
+    ar.nombreCompleto,
+    n.saldo AS saldoActual,
+    COUNT(p.id) AS partidosDisputados,
+    IF(COUNT(p.id) > 0, ROUND(n.saldo / COUNT(p.id), 2), 0) AS mediaPorPartido
+FROM Arbitros ar
+LEFT JOIN Nominas n ON ar.id = n.arbitroId
+LEFT JOIN Asignaciones a ON ar.id = a.arbitroId
+LEFT JOIN Partidos p 
+    ON a.partidoId = p.id 
+   AND p.suspendido = FALSE 
+   AND p.fecha < NOW()
+GROUP BY ar.id, ar.nombreCompleto, n.saldo
+ORDER BY n.saldo DESC, ar.nombreCompleto ASC;
+
+
+-- -------------------------------------------------------------------------
+-- CONSULTA 18
+-- Requisito funcional: R.F.15
+-- Descripción: Muestra todos los pedidos registrados del más reciente al más antiguo con datos del árbitro.
+-- -------------------------------------------------------------------------
+SELECT 
+    pe.*,
+    ar.nombreCompleto,
+    ar.ciudad,
+    ar.telefono,
+    u.email
+FROM Pedidos pe
+JOIN Arbitros ar ON pe.arbitroId = ar.id
+JOIN Usuarios u ON ar.usuarioId = u.id
+ORDER BY pe.id DESC;
+
+
+-- -------------------------------------------------------------------------
+-- CONSULTA 19
+-- Requisito funcional: R.F.12
+-- Descripción: Muestra el resumen económico de nóminas agrupado por estado del árbitro (activos y de baja).
+-- -------------------------------------------------------------------------
+SELECT 
+    IF(u.activo = TRUE, 'Activo', 'De baja') AS estado,
+    COUNT(ar.id) AS totalArbitros,
+    SUM(n.saldo IS NOT NULL AND n.saldo > 0) AS arbitrosConSaldo,
+    SUM(n.saldo) AS saldoTotalAcumulado,
+    ROUND(AVG(n.saldo), 2) AS saldoMedio,
+    MIN(n.saldo) AS saldoMinimo,
+    MAX(n.saldo) AS saldoMaximo
+FROM Arbitros ar
+JOIN Usuarios u ON ar.usuarioId = u.id
+LEFT JOIN Nominas n ON ar.id = n.arbitroId
+GROUP BY u.activo
+ORDER BY u.activo DESC;
+
+
+-- -------------------------------------------------------------------------
+-- CONSULTA 20
+-- Requisito funcional: R.F.15
+-- Descripción: Muestra todos los pedidos pendientes de gestión ordenados del más antiguo al más reciente.
+-- -------------------------------------------------------------------------
+SELECT 
+    pe.*,
+    ar.nombreCompleto,
+    ar.ciudad,
+    ar.telefono,
+    u.email
+FROM Pedidos pe
+JOIN Arbitros ar ON pe.arbitroId = ar.id
+JOIN Usuarios u ON ar.usuarioId = u.id
+WHERE pe.resuelto = FALSE
+ORDER BY pe.id ASC;
